@@ -1,0 +1,21 @@
+# Tasks: place matching
+
+- [x] 1. Normalization and tokenizer with original offsets
+  - `src/places/normalize.ts`: `normalize`, `tokenize`
+  - _Requirements: 1.1, 3.2, 3.4_
+- [x] 2. Damerau-Levenshtein similarity with early exit
+  - _Requirements: 1.2, 1.3_
+- [x] 3. Fuzzy finder over curated places, overlap resolution
+  - `src/places/matcher.ts`: `createFuzzyPlaceFinder`
+  - _Requirements: 1.1-1.5, 3.1-3.3_
+- [x] 4. Book analysis script and curated Dracula data
+  - `scripts/analyze-book.mjs`, `src/places/books/dracula.ts`, `dracula.mentions.json`
+  - _Requirements: 4.1-4.3_
+- [x] 5. Gazetteer build script, stop-list and exonyms
+  - `scripts/build-gazetteer.mjs`, `src/places/gazetteer.json`
+  - _Requirements: 2.1, 2.3_
+- [x] 6. Combined `createPlaceFinder()` for prepared books and "any"
+  - _Requirements: 2.1, 2.2, 3.3_
+- [x] 7. Property-based tests P1-P7 and data-quality tests
+  - Reuse `src/contracts/contract-tests.ts`
+  - _Requirements: all_

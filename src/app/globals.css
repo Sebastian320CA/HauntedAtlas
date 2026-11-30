@@ -1,0 +1,327 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "IM Fell English", "EB Garamond", Georgia, serif;
+  --font-caps: "IM Fell English SC", "IM Fell English", Georgia, serif;
+  --font-serif: "EB Garamond", Georgia, "Times New Roman", serif;
+  --font-sans: "EB Garamond", Georgia, serif;
+
+  --color-ink: #0d0b09;
+  --color-ink-2: #15110d;
+  --color-ink-3: #1f1913;
+  --color-parchment: #ecdfc2;
+  --color-parchment-2: #e2d2ae;
+  --color-parchment-3: #d6c296;
+  --color-sepia: #2a1d13;
+  --color-sepia-2: #5a4430;
+  --color-blood: #8e1c1c;
+  --color-thread: #c8372d;
+  --color-ember: #e0893a;
+  --color-gold: #b08d57;
+  --color-mist: #a9977c;
+}
+
+html,
+body {
+  background: var(--color-ink);
+  color: var(--color-parchment);
+}
+
+::selection {
+  background: color-mix(in srgb, var(--color-thread) 35%, transparent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-ember);
+  outline-offset: 2px;
+}
+
+/* ---------- Paper ---------- */
+.paper {
+  color: var(--color-sepia);
+  background:
+    radial-gradient(120% 70% at 15% 0%, rgb(255 250 235 / 0.55), transparent 60%),
+    radial-gradient(90% 60% at 100% 100%, rgb(120 85 40 / 0.22), transparent 60%),
+    radial-gradient(60% 40% at 0% 100%, rgb(90 60 30 / 0.16), transparent 70%),
+    var(--color-parchment);
+  box-shadow: inset -18px 0 30px -24px rgb(60 35 15 / 0.6);
+}
+.paper-inset {
+  background: rgb(255 248 230 / 0.45);
+  border: 1px solid color-mix(in srgb, var(--color-sepia-2) 30%, transparent);
+  box-shadow: inset 0 1px 6px rgb(60 35 15 / 0.12);
+}
+.rule {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--color-gold) 70%, transparent), transparent);
+}
+
+/* ---------- Buttons ---------- */
+.btn-wax,
+.btn-quill,
+.btn-night {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-height: 2.75rem;
+  padding: 0.55rem 1.15rem;
+  border-radius: 0.6rem;
+  font-family: var(--font-display);
+  font-size: 1.08rem;
+  line-height: 1;
+  transition: transform 0.15s ease, box-shadow 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+  cursor: pointer;
+}
+.btn-wax {
+  color: #fbeedd;
+  background: radial-gradient(circle at 35% 30%, #b3302a, var(--color-blood) 60%, #5e0f0f);
+  box-shadow: 0 2px 0 #4b0c0c, 0 6px 18px -6px rgb(142 28 28 / 0.8);
+}
+.btn-wax:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 3px 0 #4b0c0c, 0 10px 24px -8px rgb(200 55 45 / 0.9);
+}
+.btn-quill {
+  color: var(--color-sepia);
+  border: 1px solid color-mix(in srgb, var(--color-sepia) 45%, transparent);
+  background: rgb(255 248 230 / 0.35);
+}
+.btn-quill:hover {
+  background: rgb(255 248 230 / 0.75);
+}
+.btn-night {
+  color: var(--color-parchment);
+  border: 1px solid color-mix(in srgb, var(--color-gold) 45%, transparent);
+  background: rgb(21 17 13 / 0.75);
+  backdrop-filter: blur(6px);
+}
+.btn-night:hover {
+  border-color: var(--color-ember);
+}
+.btn-wax:disabled,
+.btn-quill:disabled,
+.btn-night:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* ---------- Transcript ---------- */
+.place-mark {
+  font: inherit;
+  color: inherit;
+  padding: 0 0.12em;
+  margin: 0 -0.06em;
+  border-radius: 0.2em;
+  background: linear-gradient(transparent 58%, rgb(200 55 45 / 0.28) 58%);
+  border-bottom: 1.5px dashed var(--color-thread);
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+.place-mark:hover {
+  background: linear-gradient(transparent 40%, rgb(200 55 45 / 0.38) 40%);
+}
+.place-mark[aria-pressed="true"] {
+  color: #fff4e6;
+  background: var(--color-thread);
+  border-bottom-color: transparent;
+  box-shadow: 0 0 0 2px rgb(200 55 45 / 0.25);
+}
+
+/* ---------- Map ---------- */
+.atlas-vignette {
+  background:
+    radial-gradient(ellipse at center, transparent 55%, rgb(5 4 3 / 0.75) 100%),
+    radial-gradient(ellipse at 30% 20%, rgb(224 137 58 / 0.07), transparent 50%);
+}
+.atlas-marker {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 0;
+  height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.atlas-seal {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #6b5434;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.5);
+  transition: all 0.35s ease;
+}
+.atlas-label {
+  position: absolute;
+  left: 14px;
+  top: -0.7em;
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-size: 15px;
+  color: var(--color-parchment);
+  text-shadow: 0 0 3px #0a0806, 0 0 8px #0a0806, 0 0 2px #0a0806;
+  opacity: 0;
+  transform: translateX(-4px);
+  transition: opacity 0.35s ease, transform 0.35s ease;
+  pointer-events: none;
+}
+.atlas-marker[data-state="ghost"] {
+  cursor: default;
+}
+.atlas-marker[data-state="ghost"] .atlas-seal {
+  width: 5px;
+  height: 5px;
+  background: #5a4730;
+  opacity: 0.8;
+}
+.atlas-marker[data-state="found"] .atlas-seal,
+.atlas-marker[data-state="active"] .atlas-seal {
+  width: 14px;
+  height: 14px;
+  background: radial-gradient(circle at 35% 30%, #d4483c, #8e1c1c 60%, #4e0c0c);
+  box-shadow: 0 0 0 1.5px var(--color-gold), 0 0 10px rgb(200 55 45 / 0.6);
+}
+.atlas-marker[data-state="found"] .atlas-label,
+.atlas-marker[data-state="active"] .atlas-label {
+  opacity: 1;
+  transform: none;
+}
+.atlas-marker[data-far="1"] {
+  display: none;
+}
+.atlas-marker[data-label="hidden"] .atlas-label {
+  opacity: 0 !important;
+}
+.atlas-marker[data-state="active"] .atlas-seal {
+  width: 18px;
+  height: 18px;
+  box-shadow: 0 0 0 2px #f2c38a, 0 0 0 6px rgb(224 137 58 / 0.25), 0 0 26px rgb(224 137 58 / 0.8);
+  animation: seal-pulse 1.8s ease-in-out infinite;
+}
+.atlas-marker[data-state="active"] .atlas-label {
+  font-size: 19px;
+  left: 18px;
+  color: #fff1dc;
+}
+@keyframes seal-pulse {
+  50% {
+    box-shadow: 0 0 0 2px #f2c38a, 0 0 0 11px rgb(224 137 58 / 0.08), 0 0 34px rgb(224 137 58 / 0.95);
+  }
+}
+
+/* MapLibre controls in the night palette */
+.maplibregl-ctrl-group {
+  background: rgb(21 17 13 / 0.85) !important;
+  border: 1px solid rgb(176 141 87 / 0.4);
+}
+.maplibregl-ctrl-group button + button {
+  border-top-color: rgb(176 141 87 / 0.3) !important;
+}
+.maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+  filter: invert(0.85) sepia(0.6);
+}
+.maplibregl-ctrl-attrib {
+  background: rgb(13 11 9 / 0.7) !important;
+  color: var(--color-mist) !important;
+}
+.maplibregl-ctrl-attrib a {
+  color: var(--color-parchment) !important;
+}
+.maplibregl-ctrl-attrib-button {
+  filter: invert(0.8);
+}
+
+/* ---------- Stitches ---------- */
+.stitch-thread {
+  animation: thread-march 1.6s linear infinite;
+}
+.stitch-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: stitch-draw 0.6s ease-out forwards;
+}
+.stitch-fade {
+  opacity: 0;
+  animation: fade-in 0.5s 0.35s ease-out forwards;
+}
+.stitch-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ring 1.8s ease-out infinite;
+}
+@keyframes thread-march {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+@keyframes stitch-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes fade-in {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes ring {
+  from {
+    opacity: 0.9;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+
+/* ---------- Reading ---------- */
+.scan-line {
+  background: linear-gradient(180deg, transparent, rgb(224 137 58 / 0.55), transparent);
+  height: 18%;
+  animation: scan 2.2s ease-in-out infinite;
+}
+@keyframes scan {
+  0% {
+    transform: translateY(-20%);
+  }
+  50% {
+    transform: translateY(470%);
+  }
+  100% {
+    transform: translateY(-20%);
+  }
+}
+.candle {
+  animation: flicker 2.6s ease-in-out infinite;
+}
+@keyframes flicker {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  45% {
+    opacity: 0.82;
+  }
+  55% {
+    opacity: 0.95;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  .stitch-thread {
+    animation: none;
+  }
+}

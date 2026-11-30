@@ -1,0 +1,12 @@
+export { createMockCaptureService } from "./mock";
+export { createTesseractCaptureService, OCR_ASSET_BASE } from "./ocr";
+export { cleanOcrText } from "./clean";
+export { grayscaleContrast, fitSize, prepareImage, MAX_OCR_SIDE } from "./preprocess";
+export {
+  cameraSupported,
+  describeCameraError,
+  grabFrame,
+  startCamera,
+  stopCamera,
+  type CameraProblem,
+} from "./camera";

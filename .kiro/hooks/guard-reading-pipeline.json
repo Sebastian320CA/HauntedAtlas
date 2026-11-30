@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "guard-reading-pipeline",
+      "description": "When place data, the matcher, OCR cleaning or the sample pages change, run the real OCR on the four sample pages and check that every expected place is still found. If it breaks, the agent sees which page and which place.",
+      "trigger": "PostFileSave",
+      "matcher": "src/(places|capture)/.*\\.(ts|json)$",
+      "action": {
+        "type": "command",
+        "command": "[ -d node_modules ] || exit 0; out=$(npm run test:ocr --silent 2>&1) || { printf '%s\\n' \"$out\" | tail -40 >&2; exit 1; }"
+      },
+      "timeout": 180
+    }
+  ]
+}

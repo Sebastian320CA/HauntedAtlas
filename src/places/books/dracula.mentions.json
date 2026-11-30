@@ -1,0 +1,197 @@
+{
+  "munich": {
+    "chapter": 1,
+    "mentions": 1,
+    "firstQuote": "Left Munich at 8:35 P. M., on 1st May, arriving at Vienna early next morning; should have arrived at 6:46, but train was an hour late."
+  },
+  "vienna": {
+    "chapter": 1,
+    "mentions": 1,
+    "firstQuote": "Left Munich at 8:35 P. M., on 1st May, arriving at Vienna early next morning; should have arrived at 6:46, but train was an hour late."
+  },
+  "budapest": {
+    "chapter": 1,
+    "mentions": 5,
+    "firstQuote": "Buda-Pesth seems a wonderful place, from the glimpse which I got of it from the train and the little I could walk through the streets."
+  },
+  "cluj": {
+    "chapter": 1,
+    "mentions": 2,
+    "firstQuote": "We left in pretty good time, and came after nightfall to Klausenburgh."
+  },
+  "medias": {
+    "chapter": 1,
+    "mentions": 1,
+    "firstQuote": "The wine was Golden Mediasch, which produces a queer sting on the tongue, which is, however, not disagreeable."
+  },
+  "bistrita": {
+    "chapter": 1,
+    "mentions": 13,
+    "firstQuote": "…of this country as yet to compare with our own Ordnance Survey maps; but I found that Bistritz, the post town named by Count Dracula, is a fairly well-known…"
+  },
+  "borgo-pass": {
+    "chapter": 1,
+    "mentions": 9,
+    "firstQuote": "Being practically on the frontier — for the Borgo Pass leads from it into Bukovina — it has had a very stormy existence, and it certainly shows marks of it."
+  },
+  "castle-dracula": {
+    "chapter": 1,
+    "mentions": 7,
+    "firstQuote": "I was not able to light on any map or work giving the exact locality of the Castle Dracula, as there are no maps of this country as yet to compare with our own Ordnance Survey maps; but I found that…"
+  },
+  "bukovina": {
+    "chapter": 1,
+    "mentions": 8,
+    "firstQuote": "…east of the country, just on the borders of three states, Transylvania, Moldavia and Bukovina, in the midst of the Carpathian mountains; one of the wildest and least known portions of…"
+  },
+  "transylvania": {
+    "chapter": 1,
+    "mentions": 16,
+    "firstQuote": "…the British Museum, and made search among the books and maps in the library regarding Transylvania; it had struck me that some foreknowledge of the country could hardly fail to have some…"
+  },
+  "carpathians": {
+    "chapter": 1,
+    "mentions": 11,
+    "firstQuote": "I asked the waiter, and he said it was called \"paprika hendl,\" and that, as it was a national dish, I should be able to get it anywhere along the Carpathians."
+  },
+  "sibiu": {
+    "chapter": 18,
+    "mentions": 1,
+    "firstQuote": "They learned his secrets in the Scholomance, amongst the mountains over Lake Hermanstadt, where the devil claims the tenth scholar as his due."
+  },
+  "varna": {
+    "chapter": 3,
+    "mentions": 23,
+    "firstQuote": "7, The Crescent, Whitby, another to Herr Leutner, Varna; the third was to Coutts & Co., London, and the fourth to Herren Klopstock & Billreuth, bankers, Buda-Pesth."
+  },
+  "bosphorus": {
+    "chapter": 7,
+    "mentions": 2,
+    "firstQuote": "When we got past the Bosphorus the men began to grumble; some o' them, the Roumanians, came and asked me to heave overboard a big box which had been put on board by a queer lookin' old man just…"
+  },
+  "dardanelles": {
+    "chapter": 7,
+    "mentions": 7,
+    "firstQuote": "As she must pass the Dardanelles we are sure to have some report."
+  },
+  "cape-matapan": {
+    "chapter": 7,
+    "mentions": 1,
+    "firstQuote": "On 13 July passed Cape Matapan."
+  },
+  "gibraltar": {
+    "chapter": 7,
+    "mentions": 1,
+    "firstQuote": "Passed Gibralter and out through Straits."
+  },
+  "bay-of-biscay": {
+    "chapter": 7,
+    "mentions": 1,
+    "firstQuote": "Already a hand short, and entering on the Bay of Biscay with wild weather ahead, and yet last night another man lost — disappeared."
+  },
+  "dover": {
+    "chapter": 3,
+    "mentions": 2,
+    "firstQuote": "Now, suppose I, who have much of affairs, wish to ship goods, say, to Newcastle, or Durham, or Harwich, or Dover, might it not be that it could with more ease be done by consigning to one in these ports?"
+  },
+  "whitby": {
+    "chapter": 2,
+    "mentions": 40,
+    "firstQuote": "…east side, manifestly where his new estate was situated; the other two were Exeter, and Whitby on the Yorkshire…"
+  },
+  "kettleness": {
+    "chapter": 6,
+    "mentions": 5,
+    "firstQuote": "This is to my mind the nicest spot in Whitby, for it lies right over the town, and has a full view of the harbour and all up the bay to where the headland called Kettleness stretches out into the sea."
+  },
+  "robin-hoods-bay": {
+    "chapter": 7,
+    "mentions": 3,
+    "firstQuote": "…and the great body of holiday-makers laid out yesterday for visits to Mulgrave Woods, Robin Hood's Bay, Rig Mill, Runswick, Staithes, and the various trips in the neighbourhood of…"
+  },
+  "exeter": {
+    "chapter": 2,
+    "mentions": 17,
+    "firstQuote": "You come to me not alone as agent of my friend Peter Hawkins, of Exeter, to tell me all about my new estate in London."
+  },
+  "london": {
+    "chapter": 1,
+    "mentions": 67,
+    "firstQuote": "Having had some time at my disposal when in London, I had visited the British Museum, and made search among the books and maps in the library regarding Transylvania; it had struck me that some…"
+  },
+  "purfleet": {
+    "chapter": 2,
+    "mentions": 30,
+    "firstQuote": "We went thoroughly into the business of the purchase of the estate at Purfleet."
+  },
+  "hampstead": {
+    "chapter": 13,
+    "mentions": 6,
+    "firstQuote": "Lucy lies in the tomb of her kin, a lordly death-house in a lonely churchyard, away from teeming London; where the air is fresh, and the sun rises over Hampstead Hill, and where wild flowers grow of their own accord."
+  },
+  "piccadilly": {
+    "chapter": 13,
+    "mentions": 22,
+    "firstQuote": "It made us think of the empty chair at home; so we got up and walked down Piccadilly."
+  },
+  "westminster": {
+    "chapter": 13,
+    "mentions": 6,
+    "firstQuote": "His eyes suddenly seemed to catch something in one of them, \"The Westminster Gazette\" — I knew it by the colour — and he grew quite white."
+  },
+  "mile-end": {
+    "chapter": 20,
+    "mentions": 6,
+    "firstQuote": "There were, he said, six in the cartload which he took from Carfax and left at 197, Chicksand Street, Mile End New Town, and another six which he deposited at Jamaica Lane, Bermondsey."
+  },
+  "bermondsey": {
+    "chapter": 20,
+    "mentions": 4,
+    "firstQuote": "There were, he said, six in the cartload which he took from Carfax and left at 197, Chicksand Street, Mile End New Town, and another six which he deposited at Jamaica Lane, Bermondsey."
+  },
+  "walworth": {
+    "chapter": 12,
+    "mentions": 6,
+    "firstQuote": "They are as follows: — Jack Smollet, of Dudding's Rents, King George's Road, Great Walworth, and Thomas Snelling, Peter Farley's Row, Guide Court, Bethnal Green."
+  },
+  "kings-cross": {
+    "chapter": 8,
+    "mentions": 5,
+    "firstQuote": "Same are to be delivered at Carfax, near Purfleet, immediately on receipt at goods station King's Cross."
+  },
+  "fenchurch-street": {
+    "chapter": 17,
+    "mentions": 2,
+    "firstQuote": "I got her luggage, which included a typewriter, and we took the Underground to Fenchurch Street, after I had sent a wire to my housekeeper to have a sitting-room and bedroom prepared at once for Mrs. Harker."
+  },
+  "amsterdam": {
+    "chapter": 9,
+    "mentions": 13,
+    "firstQuote": "I am in doubt, and so have done the best thing I know of; I have written to my old friend and master, Professor Van Helsing, of Amsterdam, who knows as much about obscure diseases as any one in the world."
+  },
+  "paris": {
+    "chapter": 25,
+    "mentions": 1,
+    "firstQuote": "We left Charing Cross on the morning of the 12th, got to Paris the same night, and took the places secured for us in the Orient Express."
+  },
+  "bucharest": {
+    "chapter": 25,
+    "mentions": 2,
+    "firstQuote": "I knew that if anything were to take us to Castle Dracula we should go by Galatz, or at any rate through Bucharest, so I learned the times very carefully."
+  },
+  "galati": {
+    "chapter": 25,
+    "mentions": 18,
+    "firstQuote": "Czarina Catherine reported entering Galatz at one o'clock to-day."
+  },
+  "fundu": {
+    "chapter": 26,
+    "mentions": 5,
+    "firstQuote": "Now of these two, the Pruth is the more easily navigated, but the Sereth is, at Fundu, joined by the Bistritza which runs up round the Borgo Pass."
+  },
+  "veresti": {
+    "chapter": 26,
+    "mentions": 5,
+    "firstQuote": "Professor Van Helsing and I are to leave by the 11:40 train to-night for Veresti, where we are to get a carriage to drive to the Borgo Pass."
+  }
+}
