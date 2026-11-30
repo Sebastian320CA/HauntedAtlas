@@ -15,6 +15,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run check
-      - run: npm run build
-      - run: npm run check:submission
+      - name: Lint, types and unit + property tests
+        run: npm run check
+      - name: End-to-end OCR on the sample pages
+        run: npm run test:ocr
+      - name: Static build
+        run: npm run build
+      - name: Hackathon requirements
+        run: npm run check:submission

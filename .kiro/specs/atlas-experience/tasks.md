@@ -1,0 +1,22 @@
+# Tasks: atlas experience
+
+- [x] 1. Update shared contracts (markers, routes, projection, progress) and mocks
+  - _Requirements: 1.2-1.4_
+- [x] 2. Basemap build script and bundled GeoJSON
+  - _Requirements: 1.1_
+- [x] 3. Map style and MapLibre controller with HTML markers, routes and WebGL fallback
+  - _Requirements: 1.1-1.5_
+- [x] 4. Journey functions (`buildTour`, `sentenceAround`, `routesFor`, `speakable`) with tests
+  - _Requirements: 2.1, 2.2, 1.4_
+- [x] 5. Speech narrator with voice choice and safe promises
+  - _Requirements: 2.2, 2.4_
+- [x] 6. Page panel: start screen, camera view, reading progress, transcript, place card, list
+  - _Requirements: 3.1-3.4_
+- [x] 7. Stitch overlay between transcript and map
+  - _Requirements: 2.2_
+- [x] 8. App state machine and guided journey with stop and jump
+  - _Requirements: 2.1-2.5_
+- [x] 9. Responsive layout, keyboard, screen-reader status, reduced motion, credits dialog
+  - _Requirements: 4.1-4.3_
+- [x] 10. Visual check in a real browser (desktop and mobile screenshots) and fixes
+  - _Requirements: 4.1, 4.2_

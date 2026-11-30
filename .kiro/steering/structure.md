@@ -5,13 +5,15 @@ inclusion: always
 
 ```
 src/contracts   Shared types + contract tests. Only the integrator edits, via PR.
-src/capture     Camera / upload, image prep, OCR.                  -> owner A
-src/places      Place list for the book, fuzzy matcher.            -> owner B
-src/map         MapLibre map, flights, route.                      -> owner B
-src/narration   Text-to-speech.                                    -> owner C
-src/ui          Components, atlas styling, "stitch" threads.       -> owner C
-src/app         Next.js pages. Wires the modules together.         -> integrator
-docs/           Concept, team, credits, Kiro usage log.
+src/capture     Camera, image prep, OCR, text cleaning, sample pages.  -> owner A
+src/places      Book place lists, fuzzy matcher, world gazetteer.      -> owner B
+src/map         MapLibre map, style, markers, routes.                  -> owner B
+src/journey     Guided tour logic (pure functions).                    -> owner C
+src/narration   Text-to-speech.                                        -> owner C
+src/ui          Components, stitch overlay, dialogs.                   -> owner C
+src/app         Next.js pages and the app state machine.               -> integrator
+scripts/        Data builders and checks.
+docs/           Concept, team, credits, Kiro usage log, submission draft.
 .kiro/          Steering, specs, hooks, agents. Never git-ignore this folder.
 ```
 

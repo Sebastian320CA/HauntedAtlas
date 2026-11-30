@@ -18,3 +18,7 @@ next-env.d.ts
 
 # IMPORTANT (hackathon rule): never ignore the .kiro directory.
 # Do NOT add ".kiro" or any of its sub-folders here.
+
+# generated vendor files (copied from node_modules by scripts/copy-vendor-assets.mjs)
+/public/ocr/
+/public/maplibre/

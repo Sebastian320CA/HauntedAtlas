@@ -1,19 +1,35 @@
-import type { MapController, Place } from "@/contracts";
+import type { MapController, MapMarker, Place } from "@/contracts";
 
 export interface MockMapController extends MapController {
   /** Recorded calls, for tests and for UI development without a real map. */
   readonly calls: string[];
+  readonly markers: MapMarker[];
 }
 
 export function createMockMapController(): MockMapController {
   const calls: string[] = [];
+  const markers: MapMarker[] = [];
   return {
     calls,
+    markers,
     async flyTo(place: Place) {
       calls.push(`flyTo:${place.id}`);
     },
-    showRoute(places: Place[]) {
-      calls.push(`showRoute:${places.map((p) => p.id).join(",")}`);
+    setMarkers(next) {
+      markers.splice(0, markers.length, ...next);
+      calls.push(`setMarkers:${next.length}`);
+    },
+    showRoutes(routes) {
+      calls.push(`showRoutes:${routes.map((r) => r.map((p) => p.id).join(">")).join("|")}`);
+    },
+    fitTo(places) {
+      calls.push(`fitTo:${places.length}`);
+    },
+    project() {
+      return { x: 0, y: 0 };
+    },
+    onViewChange() {
+      return () => {};
     },
     clear() {
       calls.push("clear");

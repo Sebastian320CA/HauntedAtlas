@@ -25,27 +25,62 @@ export function isValidLatLng(p: LatLng): boolean {
   );
 }
 
+export type PlaceKind =
+  | "city"
+  | "town"
+  | "district"
+  | "region"
+  | "mountains"
+  | "sea"
+  | "landmark";
+
 /** A real-world place mentioned in a book. */
 export interface Place {
   /** Stable slug, e.g. "bistritz". */
   id: string;
-  /** Name shown to the user. */
+  /** Name shown to the user (modern name). */
   name: string;
-  /** Other spellings found in the book text (old names, OCR-friendly variants). */
+  /** Spellings found in the book text (old names, variants). */
   aliases: string[];
   location: LatLng;
+  /** Book this place belongs to, or "any" for the world gazetteer. */
   bookId: string;
+  kind: PlaceKind;
+  /** The place exists only in the novel. Its location is a best guess. */
+  fictional?: boolean;
+  /** The coordinates are approximate (regions, passes, small villages). */
+  approximate?: boolean;
+  /** Chapter of the first mention in the book. */
   chapter?: number;
-  /** Short context shown next to the place on the map. */
+  /** First sentence of the book that mentions the place. */
+  firstQuote?: string;
+  /** Short context shown with the place. */
   note?: string;
+}
+
+/** An ordered trip through places of one book, e.g. "The voyage of the Demeter". */
+export interface Journey {
+  id: string;
+  bookId: string;
+  name: string;
+  /** Place ids, in travel order. */
+  stops: string[];
+}
+
+export interface OcrProgress {
+  /** Human-readable step, e.g. "Loading the reading engine". */
+  stage: string;
+  /** 0 to 1. */
+  progress: number;
 }
 
 /** Output of the capture module (camera or upload, then OCR). */
 export interface OcrResult {
+  /** Cleaned text, ready for matching and display. */
   text: string;
   /** 0 (garbage) to 1 (perfect). */
   confidence: number;
-  source: "camera" | "upload";
+  source: "camera" | "upload" | "sample";
 }
 
 /** One place found inside a piece of text. */
@@ -53,7 +88,7 @@ export interface PlaceMatch {
   place: Place;
   /** Exact text that matched, as it appears in the input. */
   matchedText: string;
-  /** 0 to 1. */
+  /** 0 to 1. 1 means an exact match. */
   score: number;
   /** Character range in the input text: start inclusive, end exclusive. */
   start: number;
@@ -62,7 +97,15 @@ export interface PlaceMatch {
 
 /** Owner: capture module. Turns an image into text. */
 export interface CaptureService {
-  recognize(image: Blob, source: OcrResult["source"]): Promise<OcrResult>;
+  recognize(
+    image: Blob,
+    source: OcrResult["source"],
+    onProgress?: (p: OcrProgress) => void,
+  ): Promise<OcrResult>;
+  /** Starts loading the OCR engine in the background (for example when the camera opens). */
+  warmUp(): void;
+  /** Releases the OCR worker. */
+  dispose(): Promise<void>;
 }
 
 /** Owner: places module. Finds known places inside text. */
@@ -70,10 +113,29 @@ export interface PlaceFinder {
   findPlaces(text: string, bookId: string): PlaceMatch[];
 }
 
+export type MarkerState = "ghost" | "found" | "active";
+
+export interface MapMarker {
+  place: Place;
+  state: MarkerState;
+}
+
+/** Pixel position relative to the map container. */
+export interface ScreenPoint {
+  x: number;
+  y: number;
+}
+
 /** Owner: map module. Controls the map the user sees. */
 export interface MapController {
   flyTo(place: Place): Promise<void>;
-  showRoute(places: Place[]): void;
+  setMarkers(markers: MapMarker[]): void;
+  /** Each route is an ordered list of places drawn as one line. */
+  showRoutes(routes: Place[][]): void;
+  fitTo(places: Place[]): void;
+  project(location: LatLng): ScreenPoint | null;
+  /** Called whenever the view moves. Returns an unsubscribe function. */
+  onViewChange(listener: () => void): () => void;
   clear(): void;
 }
 
@@ -81,6 +143,7 @@ export interface MapController {
 export interface Narrator {
   /** False when the browser has no speech synthesis. The UI must degrade gracefully. */
   readonly supported: boolean;
+  /** Resolves when speaking ends, fails or is stopped. Never rejects. */
   speak(text: string): Promise<void>;
   stop(): void;
 }
