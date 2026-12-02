@@ -9,7 +9,7 @@ social post on original thoughts, so write that one yourselves.
 - **Category:** Frankenstein
 - **Bonus categories:** Best Student Project (only if every member is a student: LinkedIn, student
   email, year and degree, school name), Blog post, Social Blitz.
-- **App URL:** _Vercel URL_ (no login needed)
+- **App URL:** https://patchwork-one-sigma.vercel.app (no login needed)
 - **Repository:** https://github.com/Sebastian320CA/PATCHWORK
 - **Video:** _YouTube URL, public, under 3 minutes_
 
