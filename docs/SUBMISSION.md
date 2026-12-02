@@ -9,7 +9,7 @@ social post on original thoughts, so write that one yourself.
 - **Category:** Frankenstein
 - **Bonus categories:** Best Student Project (only if you are a student: LinkedIn, student
   email, year and degree, school name), Blog post, Social Blitz.
-- **App URL:** https://patchwork-one-sigma.vercel.app (no login needed)
+- **App URL:** https://haunted-atlas.vercel.app (no login needed)
 - **Repository:** https://github.com/Sebastian320CA/PATCHWORK
 - **Video:** _YouTube URL, public, under 3 minutes_
 
@@ -78,7 +78,7 @@ _Your words. Ideas for next: more prepared books (Frankenstein, Don Quijote), mo
 Base this on `docs/kiro-log.md`, which has dated, concrete entries. Structure:
 - **Surfaces:** Kiro Web (all of this build). _Add IDE or CLI only if you really used them._
 - **Spec-driven development:** five specs in `.kiro/specs`, written before the code (the fourth,
-  `books-and-globe`, came from a friend's idea of reading whole PDFs; the fifth, `spanish-colombia`,
+  `books-and-globe`, came from the goal of reading whole PDFs; the fifth, `spanish-colombia`,
   from the wish to read Colombian books); seven
   correctness properties in the place-matching design became property-based tests.
 - **Property-based testing:** found a real contrast-stretch bug in image preprocessing.

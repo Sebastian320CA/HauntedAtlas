@@ -4,7 +4,7 @@
 
 **Kiroween 2026 · Category: Frankenstein** · Built with [Kiro](https://kiro.dev) · [MIT](LICENSE)
 
-**Live demo:** https://patchwork-one-sigma.vercel.app (no login, no keys) · **Demo video:** _add the YouTube URL here_
+**Live demo:** https://haunted-atlas.vercel.app (no login, no keys) · **Demo video:** _add the YouTube URL here_
 
 Haunted Atlas keeps the book and gives it what a screen does well. Aim your phone at a page, or
 open a PDF of the whole novel: the app reads it, finds the real places in it, sails a night-time
@@ -120,5 +120,4 @@ what worked and what did not is in [docs/kiro-log.md](docs/kiro-log.md).
 
 Code: [MIT](LICENSE). Books, data, fonts and libraries: see [docs/CREDITS.md](docs/CREDITS.md).
 
-Built by [Sebastian](https://github.com/Sebastian320CA). Thanks to Daimerson for the idea of reading
-whole books as PDFs, and for testing.
+Built by [Sebastian](https://github.com/Sebastian320CA).
