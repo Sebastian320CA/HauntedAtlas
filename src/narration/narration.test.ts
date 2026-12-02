@@ -18,6 +18,21 @@ describe("pickVoice", () => {
   });
 });
 
+describe("pickVoice in Spanish", () => {
+  const voices = [
+    { lang: "en-GB", name: "Daniel" },
+    { lang: "es-ES", name: "Mónica" },
+    { lang: "es-MX", name: "Paulina" },
+    { lang: "es-CO", name: "Salomé" },
+  ];
+  it("prefers Colombian Spanish, then Latin American, then Spain", () => {
+    expect(pickVoice(voices, "es")?.name).toBe("Salomé");
+    expect(pickVoice(voices.slice(0, 3), "es")?.name).toBe("Paulina");
+    expect(pickVoice(voices.slice(0, 2), "es")?.name).toBe("Mónica");
+    expect(pickVoice(voices, "en")?.name).toBe("Daniel");
+  });
+});
+
 describe("narrators", () => {
   it("the real narrator reports no support outside a browser and still resolves", async () => {
     const n = createSpeechNarrator();

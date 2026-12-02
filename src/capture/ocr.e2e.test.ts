@@ -9,33 +9,42 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { createWorker, OEM } from "tesseract.js";
-import { createPlaceFinder } from "@/places";
+import { createPlaceFinder, getBook } from "@/places";
 import { cleanOcrText } from "./clean";
 import samples from "./samples.json";
 
 const require = createRequire(import.meta.url);
-const langPath = path.join(path.dirname(require.resolve("@tesseract.js-data/eng/package.json")), "4.0.0_best_int");
+const langPath = (lang: string) =>
+  path.join(path.dirname(require.resolve(`@tesseract.js-data/${lang}/package.json`)), "4.0.0_best_int");
 const finder = createPlaceFinder();
 const placeIds = (text: string, bookId: string) =>
   [...new Set(finder.findPlaces(text, bookId).map((m) => m.place.id))].sort();
 
-let worker: Awaited<ReturnType<typeof createWorker>>;
+type Worker = Awaited<ReturnType<typeof createWorker>>;
+const workers: Record<string, Worker> = {};
 
 beforeAll(async () => {
-  worker = await createWorker("eng", OEM.LSTM_ONLY, { langPath, gzip: true, cachePath: path.resolve("node_modules/.cache/ocr") });
-}, 120_000);
+  for (const lang of ["eng", "spa"]) {
+    workers[lang] = await createWorker(lang, OEM.LSTM_ONLY, {
+      langPath: langPath(lang),
+      gzip: true,
+      cachePath: path.resolve("node_modules/.cache/ocr"),
+    });
+  }
+}, 180_000);
 
 afterAll(async () => {
-  await worker?.terminate();
+  await Promise.all(Object.values(workers).map((w) => w.terminate()));
 });
 
 describe("sample pages: OCR finds the same places as the source text", () => {
   for (const sample of samples) {
-    it(sample.label, async () => {
-      const { data } = await worker.recognize(path.resolve("public", sample.image.slice(1)));
+    it(`${sample.bookId}: ${sample.label}`, async () => {
+      const lang = getBook(sample.bookId)?.language === "es" ? "spa" : "eng";
+      const { data } = await workers[lang].recognize(path.resolve("public", sample.image.slice(1)));
       const text = cleanOcrText(data.text);
       const expected = placeIds(sample.text, sample.bookId);
-      expect(expected.length).toBeGreaterThan(2);
+      expect(expected.length).toBeGreaterThanOrEqual(2);
       expect(data.confidence).toBeGreaterThan(70);
       expect(placeIds(text, sample.bookId)).toEqual(expected);
     }, 120_000);

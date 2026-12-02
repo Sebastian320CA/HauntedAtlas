@@ -1,6 +1,10 @@
 /** Camera helpers. Browser only, except `describeCameraError`. */
 
+export type CameraProblemCode = "blocked" | "none" | "busy" | "unsupported" | "failed";
+
 export interface CameraProblem {
+  /** Stable id; the UI shows the translated text for it. */
+  code: CameraProblemCode;
   title: string;
   detail: string;
 }
@@ -15,28 +19,33 @@ export function describeCameraError(error: unknown): CameraProblem {
     case "NotAllowedError":
     case "SecurityError":
       return {
+        code: "blocked",
         title: "The camera is blocked",
         detail: "Allow camera access in your browser settings, or upload a photo of the page instead.",
       };
     case "NotFoundError":
     case "OverconstrainedError":
       return {
+        code: "none",
         title: "No camera found",
         detail: "This device has no usable camera. Upload a photo of the page instead.",
       };
     case "NotReadableError":
     case "AbortError":
       return {
+        code: "busy",
         title: "The camera is busy",
         detail: "Another app may be using it. Close it and try again, or upload a photo.",
       };
     case "Unsupported":
       return {
+        code: "unsupported",
         title: "No camera in this browser",
         detail: "This browser cannot open the camera here (it needs HTTPS). Upload a photo instead.",
       };
     default:
       return {
+        code: "failed",
         title: "The camera did not open",
         detail: "Try again, or upload a photo of the page instead.",
       };

@@ -121,3 +121,28 @@ Fixes: allow loopback and private-network addresses in development (`allowedDevO
 vendor files from `next.config.ts` too, and a startup guard that appears only if the scripts never
 start. Every earlier test had used `localhost` or the static build, so none could catch it; the
 new check (`devcheck.mjs`) tests the selector, About and the globe on both addresses.
+
+**2026-12-02 · Sebastian · Web · Spanish, Colombia and *María***
+Sebastian asked for the app to work in Spanish and with Colombian books. Wrote
+`.kiro/specs/spanish-colombia` first, then built it in order: a Spanish OCR model (switched per book
+with `worker.reinitialize`, `eng+spa` for any book), a two-tier gazetteer (the 110m cities inside
+prepared books; countries, every Colombian city and Spanish-speaking cities for any book, with
+Spanish names and a stop list), *María* by Jorge Isaacs with 31 places and 4 journeys, a bilingual
+interface, and a voice that prefers es-CO.
+- **Choosing the book.** *La vorágine* (1924) was considered and dropped: its copyright status is
+  not clear everywhere. *María* (1867) is safely public domain. Its text came from Wikisource.
+- **The source text caught traps again.** "Honda" in *María* is a creek, not the town on the
+  Magdalena; it is in the book's ignore list. Common first names that are also towns (Soledad,
+  Florencia) are in the gazetteer's stop list, with tests.
+- **A bug in our own tool.** `analyze-book.mjs` used `\b` word edges, which are ASCII-only in
+  JavaScript: an accented letter does not count as part of a word, so names ending in one
+  ("Bogotá", "Panamá") were never found, and names could match inside longer accented words. It
+  now uses Unicode letter classes, and it understands "Capítulo" headings.
+- **A test that was too strict.** A sample page of *María* names only two curated places, fewer than
+  the end-to-end test expected. The minimum is now two; the test still requires OCR to find the
+  same places as the source text.
+- **Modules return keys, not sentences.** To translate errors and progress, capture and matching
+  now return codes and stage ids; only the UI turns them into English or Spanish. A test checks
+  that every string exists in both languages with the same placeholders.
+- **Screenshots in both languages** found the Spanish header pushing the title under the book
+  selector on a 390 px phone; the title now hides below 460 px and the sigil stays.

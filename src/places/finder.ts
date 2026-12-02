@@ -13,18 +13,35 @@ interface GazetteerEntry {
   aliases: string[];
   lat: number;
   lng: number;
+  kind: "city" | "region";
+  /** Spanish name, when it differs. */
+  es?: string;
+  /** "major": big world cities, also used inside prepared books. "extended": the rest. */
+  tier: "major" | "extended";
   note?: string;
 }
 
-export const GAZETTEER: Place[] = (gazetteerData as GazetteerEntry[]).map((g) => ({
+const toPlace = (g: GazetteerEntry): Place => ({
   id: g.id,
   name: g.name,
   aliases: g.aliases,
   location: { lat: g.lat, lng: g.lng },
   bookId: ANY_BOOK,
-  kind: "city",
+  kind: g.kind,
   note: g.note,
-}));
+  nameEs: g.es,
+});
+
+const ENTRIES = gazetteerData as GazetteerEntry[];
+
+/**
+ * Every place for books that are not prepared: world cities, countries, every Colombian
+ * city in Natural Earth, and cities of Spanish-speaking countries, in English and Spanish.
+ */
+export const GAZETTEER: Place[] = ENTRIES.map(toPlace);
+
+/** Only the major world cities: used alongside a prepared book's own places. */
+export const MAJOR_CITIES: Place[] = ENTRIES.filter((g) => g.tier === "major").map(toPlace);
 
 /**
  * The real PlaceFinder.
@@ -33,14 +50,18 @@ export const GAZETTEER: Place[] = (gazetteerData as GazetteerEntry[]).map((g) =>
  * - "any": world cities only, exact and capitalized.
  * - Unknown book ids: nothing.
  */
-export function createPlaceFinder(books: Book[] = BOOKS, gazetteer: Place[] = GAZETTEER): PlaceFinder {
+export function createPlaceFinder(
+  books: Book[] = BOOKS,
+  gazetteer: Place[] = GAZETTEER,
+  majorCities: Place[] = MAJOR_CITIES,
+): PlaceFinder {
   const anyWorld = createMatcher(gazetteer, { fuzzy: false, requireCapital: true });
   const matchers = new Map(
     books.map((book) => [
       book.id,
       {
         curated: createMatcher(book.places, { fuzzy: true, requireCapital: false, ignore: book.ignore }),
-        world: createMatcher(gazetteer, { fuzzy: false, requireCapital: true, ignore: book.ignore }),
+        world: createMatcher(majorCities, { fuzzy: false, requireCapital: true, ignore: book.ignore }),
       },
     ]),
   );

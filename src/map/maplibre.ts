@@ -9,6 +9,7 @@ const KIND_RANK: Record<Place["kind"], number> = {
   town: 5,
   landmark: 5,
   sea: 4,
+  river: 3,
   mountains: 3,
   region: 2,
   district: 1,
@@ -168,10 +169,14 @@ export function createMapLibreController(
           markers.set(place.id, entry);
         }
         const { el } = entry;
+        entry.place = place;
+        // The name can change with the interface language.
+        const label = el.querySelector(".atlas-label");
+        if (label && label.textContent !== place.name) label.textContent = place.name;
         el.dataset.state = state;
         el.tabIndex = state === "ghost" ? -1 : 0;
         el.setAttribute("aria-hidden", state === "ghost" ? "true" : "false");
-        el.setAttribute("aria-label", state === "ghost" ? "" : `Show ${place.name}`);
+        el.setAttribute("aria-label", state === "ghost" ? "" : place.name);
         el.style.zIndex = state === "active" ? "3" : state === "found" ? "2" : "1";
       }
       occlude();

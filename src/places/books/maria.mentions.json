@@ -1,0 +1,157 @@
+{
+  "sabaletas": {
+    "chapter": 1,
+    "mentions": 4,
+    "firstQuote": "El rumor del Sabaletas, cuyas vegas quedaban a nuestra derecha, se aminoraba por instantes."
+  },
+  "amaime": {
+    "chapter": 15,
+    "mentions": 5,
+    "firstQuote": "El Amaime bajaba crecido con las lluvias de la noche, y su estruendo me lo anunció mucho antes de que llegase yo a la orilla."
+  },
+  "nima": {
+    "chapter": 15,
+    "mentions": 1,
+    "firstQuote": "Luego que anduve un cuarto de legua, atravesé las ondas del Nima, humildes, diáfanas y tersas, que rodaban iluminadas hasta perderse en las sombras de bosques silenciosos."
+  },
+  "santa-elena": {
+    "chapter": 15,
+    "mentions": 4,
+    "firstQuote": "Algunas cabañas de Santa Elena quedaron a mi derecha, y poco después dejé de oír los ladridos de sus perros."
+  },
+  "cauca": {
+    "chapter": 2,
+    "mentions": 15,
+    "firstQuote": "Así el cielo, los horizontes, las pampas y las cumbres del Cauca, hacen enmudecer a quien los contempla."
+  },
+  "buga": {
+    "chapter": 19,
+    "mentions": 5,
+    "firstQuote": "Sobre el vino observó nuestro paisano que era mejor el de naranja que hacían en Buga, y el anisete verde de la venta de Paporrina."
+  },
+  "cali": {
+    "chapter": 38,
+    "mentions": 8,
+    "firstQuote": "…dirigirle esta carta con el objeto de anunciarle que el 30 del próximo enero estaré en Cali, donde espero encontrar a Efraín para que nos pongamos en marcha hacia el puerto el dos de…"
+  },
+  "yumbo": {
+    "chapter": 53,
+    "mentions": 1,
+    "firstQuote": "Sobre los montes occidentales, limpios y azules, amarillearon luego los templos de Cali, y al pie de las faldas blanqueaban cual rebaños agrupados, los pueblecillos de Yumbo y Vijes."
+  },
+  "vijes": {
+    "chapter": 53,
+    "mentions": 1,
+    "firstQuote": "Sobre los montes occidentales, limpios y azules, amarillearon luego los templos de Cali, y al pie de las faldas blanqueaban cual rebaños agrupados, los pueblecillos de Yumbo y Vijes."
+  },
+  "mulalo": {
+    "chapter": 50,
+    "mentions": 1,
+    "firstQuote": "Los rayos lívidos del sol, que se ocultaba tras las montañas de Mulaló medio embozado por nubes cenicientas fileteadas de oro, jugaban con las luengas sombras de los sauces, cuyos verdes penachos acariciaba el viento."
+  },
+  "quilichao": {
+    "chapter": 48,
+    "mentions": 1,
+    "firstQuote": "…tiricia que por poco se lo lleva, pues a los cuatro meses de haber comprao la zamba en Quilichao, se le murió; y yo supe el cuento, porque entonces me gustaba jornalear algunas veces en la chagra…"
+  },
+  "bogota": {
+    "chapter": 1,
+    "mentions": 15,
+    "firstQuote": "…principio a mis estudios en el colegio del doctor Lorenzo María Lleras, establecido en Bogotá hacía pocos años, y famoso en toda la República por aquel…"
+  },
+  "tocota": {
+    "chapter": 60,
+    "mentions": 1,
+    "firstQuote": "Lorenzo acababa de darme alcance trayendo del diestro un hermoso caballo blanco, que había recibido en Tocotá para que yo hiciese en él las tres últimas leguas de la jornada."
+  },
+  "juntas": {
+    "chapter": 58,
+    "mentions": 7,
+    "firstQuote": "…del Saltico llegaban solamente al Salto, y a este punto, los que bajaban diariamente de…"
+  },
+  "san-cipriano": {
+    "chapter": 57,
+    "mentions": 4,
+    "firstQuote": "Debíamos llegar por la tarde a San Cipriano, y los bogas no se hicieron rogar para continuar el viaje, vigorizados ya por el tinto selecto del Administrador."
+  },
+  "dagua": {
+    "chapter": 56,
+    "mentions": 12,
+    "firstQuote": "Diecisiete meses antes rodando a sus pies, impulsado por las corrientes tumultuosas del Dagua, mi corazón había dicho un adiós a cada una de ellas, y su soledad y silencio habían armonizado con mi dolor."
+  },
+  "buenaventura": {
+    "chapter": 38,
+    "mentions": 3,
+    "firstQuote": "Efraín estará listo para marchar a Cali el treinta de enero; lo encontrará usted allí, y podrán seguir para la Buenaventura el dos de febrero, como usted lo desea»."
+  },
+  "pacific": {
+    "chapter": 33,
+    "mentions": 2,
+    "firstQuote": "…lejanas, cuyas crestas aparecían iluminadas a ratos por fulgores de las tormentas del…"
+  },
+  "panama": {
+    "chapter": 56,
+    "mentions": 3,
+    "firstQuote": "La Emilia López, a bordo de la cual venía yo de Panamá, fondeó en la bahía de Buenaventura después de haber jugueteado sobre la alfombra marina acariciada por las brisas del litoral."
+  },
+  "choco": {
+    "chapter": 38,
+    "mentions": 3,
+    "firstQuote": "En ocasiones se chanceaba con mi madre criticando las costumbres del Chocó, por reír al oírla hacer la defensa de su tierra natal."
+  },
+  "atrato": {
+    "chapter": 43,
+    "mentions": 2,
+    "firstQuote": "Introducíanse por el Atrato la mayor parte de las mercancías extranjeras que se consumían en el Cauca y naturalmente las destinadas a expenderse en el Chocó."
+  },
+  "turbo": {
+    "chapter": 42,
+    "mentions": 2,
+    "firstQuote": "Era el dueño de casa un irlandés llamado William Sardick, establecido hacía dos años en el golfo de Urabá, no lejos de Turbo, y su esposa, a quien Nay oyó nombrar Gabriela, una mestiza cartagenera de nacimiento."
+  },
+  "uraba": {
+    "chapter": 42,
+    "mentions": 1,
+    "firstQuote": "Era el dueño de casa un irlandés llamado William Sardick, establecido hacía dos años en el golfo de Urabá, no lejos de Turbo, y su esposa, a quien Nay oyó nombrar Gabriela, una mestiza cartagenera de nacimiento."
+  },
+  "cartagena": {
+    "chapter": 43,
+    "mentions": 2,
+    "firstQuote": "Los mercados de Kingston y de Cartagena eran los más frecuentados por los comerciantes importadores."
+  },
+  "majagual": {
+    "chapter": 7,
+    "mentions": 1,
+    "firstQuote": "…a tomar nuevamente las armas en defensa de los reyes de España, y que murió fusilado en Majagual el veinte de mayo de…"
+  },
+  "gambia": {
+    "chapter": 40,
+    "mentions": 11,
+    "firstQuote": "Los más bellos y famosos jefes del Gambia, país que visité en mi juventud, se engreirán de darme asilo en sus hogares, y de preferirte a sus más bellas mujeres."
+  },
+  "jamaica": {
+    "chapter": 7,
+    "mentions": 2,
+    "firstQuote": "…la esposa que deseaba, a él le impediría ser aceptado por la mujer a quien amaba en…"
+  },
+  "kingston": {
+    "chapter": 7,
+    "mentions": 4,
+    "firstQuote": "…comprender ese dolor y casi indiferente a los lamentos de su tío: era que una carta de Kingston, recibida aquel día, daba la nueva de la muerte de…"
+  },
+  "montego": {
+    "chapter": 7,
+    "mentions": 1,
+    "firstQuote": "A pocos días se daba a la vela en la bahía de Montego la goleta que debía conducir a mi padre a las costas de Nueva Granada."
+  },
+  "london": {
+    "chapter": 18,
+    "mentions": 6,
+    "firstQuote": "Éste es el reloj que encargué a Londres; míralo."
+  },
+  "paris": {
+    "chapter": 55,
+    "mentions": 1,
+    "firstQuote": "En los últimos días de junio, una tarde se me presentó el señor A***, que acababa de llegar de París, y a quien no había visto desde el pasado invierno."
+  }
+}

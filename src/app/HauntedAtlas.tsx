@@ -2,11 +2,12 @@
 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from "react";
-import type { CaptureService, MapController, MapMarker, Narrator, OcrProgress, OcrResult, Place } from "@/contracts";
+import type { CaptureService, MapController, MapMarker, Narrator, OcrLanguage, OcrProgress, OcrResult, Place } from "@/contracts";
 import { createTesseractCaptureService, isPdf, openPdf, type CameraProblem } from "@/capture";
 import {
   buildBookTour,
   buildTour,
+  guessLanguage,
   indexPlaces,
   pageRanges,
   readingTime,
@@ -15,8 +16,9 @@ import {
   type PageRead,
   type TourStep,
 } from "@/journey";
+import { translate, useI18n, type Lang, type StringKey } from "@/i18n";
 import { createSpeechNarrator } from "@/narration";
-import { ANY_BOOK, BOOKS, createPlaceFinder, detectBook, GAZETTEER, getBook, type Book } from "@/places";
+import { ANY_BOOK, BOOKS, createPlaceFinder, detectBook, GAZETTEER, getBook, localizePlace, type Book } from "@/places";
 import AboutDialog from "@/ui/AboutDialog";
 import BookNavigator, { nextPageWithPlaces } from "@/ui/BookNavigator";
 import CameraView from "@/ui/CameraView";
@@ -40,8 +42,8 @@ const DETECT_AFTER_PAGES = 8;
 type Phase = "idle" | "camera" | "reading" | "result";
 
 interface Problem {
-  title: string;
-  detail: string;
+  title: StringKey;
+  detail: StringKey;
 }
 
 interface Reading {
@@ -202,16 +204,19 @@ const useVoiceSupported = () =>
     () => false,
   );
 
-const READ_FAILED: Problem = {
-  title: "The page could not be read",
-  detail: "Something went wrong while reading the image. Try again, or try another photo.",
-};
-const PDF_FAILED: Problem = {
-  title: "This PDF could not be opened",
-  detail: "It may be damaged or protected with a password. Try another file, or a photo of a page.",
-};
+const READ_FAILED: Problem = { title: "problem.readTitle", detail: "problem.readDetail" };
+const PDF_FAILED: Problem = { title: "problem.pdfTitle", detail: "problem.pdfDetail" };
+const SAMPLE_FAILED: Problem = { title: "problem.sampleTitle", detail: "problem.connection" };
+const BOOK_FAILED: Problem = { title: "problem.bookTitle", detail: "problem.connection" };
 
-const recognizedNotice = (book: Book) => `Recognized ${book.title}. Using its prepared atlas.`;
+/** The notice shown when a prepared book is recognized: the book's title. */
+const recognizedNotice = (book: Book) => book.title;
+
+/** OCR languages for a book: its own language, or English and Spanish together for any book. */
+const ocrLanguagesFor = (bookId: string): OcrLanguage[] => {
+  const lang = getBook(bookId)?.language;
+  return lang === "es" ? ["spa"] : lang === "en" ? ["eng"] : ["eng", "spa"];
+};
 
 // ---------------------------------------------------------------- component
 
@@ -222,6 +227,14 @@ export default function HauntedAtlas() {
   const [voiceOn, setVoiceOn] = useState(true);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [announce, setAnnounce] = useState("");
+  const { t, lang, setLang } = useI18n();
+  const langRef = useRef<Lang>(lang);
+  /** Translation for messages produced inside async callbacks (uses the current language). */
+  /** Translation for messages produced inside async callbacks: always the current language. */
+  const tr = useCallback(
+    (key: StringKey, vars?: Record<string, string | number>) => translate(langRef.current, key, vars),
+    [],
+  );
   const voiceSupported = useVoiceSupported();
 
   const finder = useMemo(() => createPlaceFinder(), []);
@@ -239,6 +252,7 @@ export default function HauntedAtlas() {
     latest.current = state;
     voice.current = voiceOn;
     mapRef.current = map;
+    langRef.current = lang;
   });
 
   useEffect(() => {
@@ -265,6 +279,8 @@ export default function HauntedAtlas() {
   // ------------------------------------------------ map sync
 
   const liveFound = state.bookProgress?.found;
+  const L = useCallback((p: Place) => localizePlace(p, lang), [lang]);
+
   const markers = useMemo<MapMarker[]>(() => {
     const active = state.active !== null ? state.tour[state.active]?.place.id : null;
     const foundList = liveFound ?? state.found;
@@ -273,11 +289,11 @@ export default function HauntedAtlas() {
     const seen = new Set<string>();
     for (const p of book?.places ?? []) {
       seen.add(p.id);
-      list.push({ place: p, state: p.id === active ? "active" : found.has(p.id) || state.revealAll ? "found" : "ghost" });
+      list.push({ place: L(p), state: p.id === active ? "active" : found.has(p.id) || state.revealAll ? "found" : "ghost" });
     }
-    for (const p of foundList) if (!seen.has(p.id)) list.push({ place: p, state: p.id === active ? "active" : "found" });
+    for (const p of foundList) if (!seen.has(p.id)) list.push({ place: L(p), state: p.id === active ? "active" : "found" });
     return list;
-  }, [book, state.found, liveFound, state.active, state.tour, state.revealAll]);
+  }, [book, state.found, liveFound, state.active, state.tour, state.revealAll, L]);
 
   const routes = useMemo(() => {
     if (!book) return [];
@@ -308,12 +324,21 @@ export default function HauntedAtlas() {
     dispatch({ type: "playing", playing: false });
   }, []);
 
+  /** Language of the voice: the book's own, or guessed from the page for any other book. */
+  const voiceLanguage = useCallback((sentence: string) => {
+    const s = latest.current;
+    const own = getBook(s.bookId)?.language;
+    if (own) return own;
+    const page = s.reading?.pages[s.pageIndex]?.text;
+    return guessLanguage(page && page.length > sentence.length ? page : sentence);
+  }, []);
+
   const say = useCallback(async (sentence: string, token: number) => {
     const n = narrator.current;
-    if (voice.current && n?.supported) await n.speak(speakable(sentence));
+    if (voice.current && n?.supported) await n.speak(speakable(sentence), voiceLanguage(sentence));
     else await sleep(readingTime(sentence));
     return token === run.current;
-  }, []);
+  }, [voiceLanguage]);
 
   const play = useCallback(
     async (from = 0) => {
@@ -327,7 +352,14 @@ export default function HauntedAtlas() {
         dispatch({ type: "active", index: i });
         const pageNo = latest.current.reading?.pages[steps[i].pageIndex]?.number;
         const inBook = latest.current.reading?.kind === "book";
-        setAnnounce(`${steps[i].place.name}${inBook && pageNo ? `, page ${pageNo}` : ""}. Step ${i + 1} of ${steps.length}.`);
+        setAnnounce(
+          tr("say.step", {
+            place: localizePlace(steps[i].place, langRef.current).name,
+            page: inBook && pageNo ? tr("say.onPage", { n: pageNo }) : "",
+            i: i + 1,
+            n: steps.length,
+          }),
+        );
         await mapRef.current?.flyTo(steps[i].place);
         if (token !== run.current) return;
         if (!(await say(steps[i].sentence, token))) return;
@@ -335,7 +367,7 @@ export default function HauntedAtlas() {
       }
       if (token === run.current) dispatch({ type: "playing", playing: false });
     },
-    [say],
+    [say, tr],
   );
 
   const select = useCallback(async (stepIndex: number) => {
@@ -345,10 +377,11 @@ export default function HauntedAtlas() {
     dispatch({ type: "active", index: stepIndex });
     const step = latest.current.tour[stepIndex];
     if (!step) return;
-    setAnnounce(step.place.name);
+    setAnnounce(localizePlace(step.place, langRef.current).name);
     await mapRef.current?.flyTo(step.place);
-    if (token === run.current && voice.current && narrator.current?.supported) await narrator.current.speak(speakable(step.sentence));
-  }, []);
+    if (token === run.current && voice.current && narrator.current?.supported)
+      await narrator.current.speak(speakable(step.sentence), voiceLanguage(step.sentence));
+  }, [voiceLanguage]);
 
   /** Select a place on a given page (switching to that page's tour). */
   const selectOnPage = useCallback(
@@ -381,10 +414,15 @@ export default function HauntedAtlas() {
       const old = latest.current.preview;
       if (old) URL.revokeObjectURL(old);
       dispatch({ type: "reading", preview: URL.createObjectURL(image), bookProgress: null });
-      setAnnounce("Reading the page.");
+      setAnnounce(tr("say.reading"));
       const t0 = performance.now();
       try {
-        const page = await service.recognize(image, source, (progress) => dispatch({ type: "progress", progress }));
+        const page = await service.recognize(
+          image,
+          source,
+          (progress) => dispatch({ type: "progress", progress }),
+          ocrLanguagesFor(latest.current.bookId),
+        );
         let bookId = latest.current.bookId;
         let notice: string | null = null;
         const guess = detectBook(page.text);
@@ -397,7 +435,7 @@ export default function HauntedAtlas() {
         dispatch({ type: "read", reading: readingResult, bookId, notice });
         panel.current?.scrollTo({ top: 0 });
         const steps = pageTour(readingResult, 0);
-        setAnnounce(steps.length ? `Found ${steps.length} places on this page.` : "No known places on this page.");
+        setAnnounce(steps.length ? tr("say.found", { n: steps.length }) : tr("say.none"));
         if (steps.length) {
           if (bookId !== latest.current.bookId) await sleep(50);
           mapRef.current?.fitTo(steps.map((s) => s.place));
@@ -411,7 +449,7 @@ export default function HauntedAtlas() {
         dispatch({ type: "problem", problem: READ_FAILED });
       }
     },
-    [finder, play, stop],
+    [finder, play, stop, tr],
   );
 
   // ------------------------------------------------ reading a PDF
@@ -428,7 +466,7 @@ export default function HauntedAtlas() {
       if (old) URL.revokeObjectURL(old);
       const progress: BookProgress = { name, page: 0, pages: 0, method: "text", scanned: 0, found: [] };
       dispatch({ type: "reading", preview: null, bookProgress: { ...progress } });
-      setAnnounce(`Opening ${name}.`);
+      setAnnounce(tr("say.opening", { name }));
       const t0 = performance.now();
       let pdf: Awaited<ReturnType<typeof openPdf>> | null = null;
       try {
@@ -460,6 +498,7 @@ export default function HauntedAtlas() {
         for await (const pg of pdf.read({
           capture: service,
           signal: abort.signal,
+          languages: ocrLanguagesFor(bookId),
           onProgress: (p) => {
             progress.page = p.page;
             progress.method = p.method;
@@ -495,7 +534,7 @@ export default function HauntedAtlas() {
         if (pages.length === 0) throw new Error("No pages read");
         dispatch({ type: "read", reading: readingResult, bookId, notice });
         panel.current?.scrollTo({ top: 0 });
-        setAnnounce(`Read ${pages.length} pages. Found ${found.size} places.`);
+        setAnnounce(tr("say.readBook", { pages: pages.length, n: found.size }));
         const b = getBook(bookId);
         if (found.size) mapRef.current?.showView(b?.view ?? WORLD_VIEW);
       } catch (error) {
@@ -506,7 +545,7 @@ export default function HauntedAtlas() {
         void pdf?.close();
       }
     },
-    [finder, stop],
+    [finder, stop, tr],
   );
 
   const readFile = useCallback((file: File) => (isPdf(file) ? readPdf(file, file.name) : read(file, "upload")), [read, readPdf]);
@@ -518,7 +557,7 @@ export default function HauntedAtlas() {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         await read(await res.blob(), "sample");
       } catch {
-        dispatch({ type: "problem", problem: { title: "The sample page did not load", detail: "Check your connection and try again." } });
+        dispatch({ type: "problem", problem: SAMPLE_FAILED });
       }
     },
     [read],
@@ -531,7 +570,7 @@ export default function HauntedAtlas() {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         await readPdf(await res.blob(), `${b.title}.pdf`);
       } catch {
-        dispatch({ type: "problem", problem: { title: "The book did not load", detail: "Check your connection and try again." } });
+        dispatch({ type: "problem", problem: BOOK_FAILED });
       }
     },
     [readPdf],
@@ -545,7 +584,14 @@ export default function HauntedAtlas() {
     dispatch({ type: "camera" });
   };
 
-  const onCameraProblem = useCallback((problem: CameraProblem) => dispatch({ type: "problem", problem }), []);
+  const onCameraProblem = useCallback(
+    (problem: CameraProblem) =>
+      dispatch({
+        type: "problem",
+        problem: { title: `camera.${problem.code}.title` as StringKey, detail: `camera.${problem.code}.detail` as StringKey },
+      }),
+    [],
+  );
 
   const onMapReady = useCallback((controller: MapController, element: HTMLElement) => {
     setMap(controller);
@@ -589,8 +635,8 @@ export default function HauntedAtlas() {
   // Keyboard: ← → turn pages in a book, Escape stops the journey.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const t = e.target as HTMLElement | null;
-      if (t && (t.tagName === "INPUT" || t.tagName === "SELECT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+      const el = e.target as HTMLElement | null;
+      if (el && (el.tagName === "INPUT" || el.tagName === "SELECT" || el.tagName === "TEXTAREA" || el.isContentEditable)) return;
       const s = latest.current;
       if (e.key === "Escape" && s.playing) stop();
       if (s.phase !== "result" || s.reading?.kind !== "book" || e.altKey || e.ctrlKey || e.metaKey) return;
@@ -609,6 +655,7 @@ export default function HauntedAtlas() {
   const activeMatch = activeStep && activeStep.pageIndex === state.pageIndex ? activeStep.matchIndex : null;
   const foundOfBook = book ? (liveFound ?? state.found).filter((p) => p.bookId === book.id).length : 0;
   const lowConfidence = !isBook && page && (page.confidence < 0.35 || page.text.trim().length < 20);
+  const localIndex = useMemo(() => bookIndex.map((e) => ({ ...e, place: L(e.place) })), [bookIndex, L]);
   const activePages =
     isBook && activeStep ? bookIndex.find((e) => e.place.id === activeStep.place.id)?.pageIndexes.map((i) => reading!.pages[i].number) : undefined;
 
@@ -622,68 +669,75 @@ export default function HauntedAtlas() {
     void play(from);
   };
 
+  const num = (n: number | string) => <span className="font-serif [font-variant-numeric:lining-nums]">{n}</span>;
+  const activePlace = activeStep ? L(activeStep.place) : null;
+  const scannedCount = reading ? reading.pages.filter((p) => p.method === "ocr").length : 0;
+
   return (
     <div className="flex min-h-dvh flex-col lg:h-dvh">
       {/* Header */}
       <header className="relative z-30 flex items-center justify-between gap-3 border-b border-gold/25 bg-ink px-4 py-2.5 sm:px-6">
-        <a href="./" className="flex items-center gap-3" aria-label="Haunted Atlas, home">
+        <a href="./" className="flex min-w-0 items-center gap-3" aria-label={t("app.home")}>
           <Sigil size={34} />
-          <span>
-            <span className="block whitespace-nowrap font-display text-[1.4rem] leading-none text-parchment sm:text-[1.55rem]">Haunted Atlas</span>
-            <span className="hidden font-caps text-[0.8rem] tracking-[0.14em] text-mist sm:block">A living map for printed books</span>
+          <span className="min-w-0 overflow-hidden">
+            <span className="block whitespace-nowrap font-display text-[1.3rem] leading-none text-parchment max-[459px]:sr-only sm:text-[1.55rem]">Haunted Atlas</span>
+            <span className="hidden font-caps text-[0.8rem] tracking-[0.14em] text-mist sm:block">{t("app.tagline")}</span>
           </span>
         </a>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <label className="sr-only" htmlFor="book">
-            Book
+            {t("header.book")}
           </label>
           <select
             id="book"
             value={state.bookId}
             onChange={(e) => changeBook(e.target.value)}
-            className="btn-night !min-h-10 max-w-[9.5rem] appearance-none !px-3 !text-base sm:max-w-none"
+            className="btn-night !min-h-10 max-w-[8.5rem] appearance-none !px-3 !text-base sm:max-w-none"
           >
             {BOOKS.map((b) => (
               <option key={b.id} value={b.id}>
                 {b.shortTitle}
               </option>
             ))}
-            <option value={ANY_BOOK}>Any book</option>
+            <option value={ANY_BOOK}>{t("header.anyBook")}</option>
           </select>
-          <button type="button" className="btn-night !min-h-10 !px-2.5" onClick={() => setAboutOpen(true)} aria-label="About and credits">
+          <div role="group" aria-label={t("header.language")} className="flex overflow-hidden rounded-[0.6rem] border border-gold/45 bg-ink-2/80">
+            {(["en", "es"] as const).map((code) => (
+              <button
+                key={code}
+                type="button"
+                lang={code}
+                onClick={() => setLang(code)}
+                aria-pressed={lang === code}
+                className={`min-h-10 px-2.5 font-caps text-sm tracking-wider transition ${
+                  lang === code ? "bg-gold/25 text-parchment" : "text-mist hover:text-parchment"
+                }`}
+              >
+                {code.toUpperCase()}
+              </button>
+            ))}
+          </div>
+          <button type="button" className="btn-night !min-h-10 !px-2.5" onClick={() => setAboutOpen(true)} aria-label={t("header.aboutLabel")}>
             <InfoIcon />
-            <span className="hidden sm:inline">About</span>
+            <span className="hidden md:inline">{t("header.about")}</span>
           </button>
         </div>
       </header>
 
       <main className="flex flex-1 flex-col lg:grid lg:min-h-0 lg:grid-cols-[minmax(390px,480px)_1fr]">
         {/* Map */}
-        <section className="atlas-space sticky top-0 z-20 h-[44dvh] min-h-[260px] border-b border-gold/25 lg:relative lg:order-2 lg:h-auto lg:border-b-0" aria-label="The atlas">
+        <section className="atlas-space sticky top-0 z-20 h-[44dvh] min-h-[260px] border-b border-gold/25 lg:relative lg:order-2 lg:h-auto lg:border-b-0" aria-label={t("atlas.region")}>
           <AtlasMap onReady={onMapReady} onSelect={onMapSelect} />
           <div className="absolute left-2.5 top-2.5 z-10 max-w-[calc(100%-1.25rem)] rounded-lg border border-gold/30 bg-ink/80 px-3 py-2 backdrop-blur-md sm:left-4 sm:top-4 sm:px-3.5 sm:py-2.5">
             <p className="hidden font-caps text-[0.78rem] tracking-[0.14em] text-mist sm:block">
-              {book ? `The atlas of ${book.title}` : "The atlas of any book"}
+              {book ? t("atlas.of", { title: book.title }) : t("atlas.ofAny")}
             </p>
             <p className="font-display text-base leading-tight text-parchment sm:text-lg">
-              {book ? (
-                state.revealAll ? (
-                  <>
-                    All <span className="font-serif [font-variant-numeric:lining-nums]">{book.places.length}</span> places revealed
-                  </>
-                ) : (
-                  <>
-                    <span className="font-serif [font-variant-numeric:lining-nums]">
-                      {foundOfBook} of {book.places.length}
-                    </span>{" "}
-                    places found
-                  </>
-                )
-              ) : (
-                <>
-                  <span className="font-serif [font-variant-numeric:lining-nums]">{(liveFound ?? state.found).length}</span> cities found
-                </>
-              )}
+              {book
+                ? state.revealAll
+                  ? t("atlas.allRevealed", { n: book.places.length })
+                  : t("atlas.found", { found: foundOfBook, total: book.places.length })
+                : t("atlas.cities", { n: (liveFound ?? state.found).length })}
             </p>
             {(book || state.found.length > 0) && (
               <div className="mt-2 flex gap-2">
@@ -691,14 +745,19 @@ export default function HauntedAtlas() {
                   <button type="button" className="btn-night !min-h-8 !px-2.5 !text-sm" onClick={() => dispatch({ type: "reveal" })} aria-pressed={state.revealAll}>
                     <EyeIcon size={16} />
                     <span>
-                      {state.revealAll ? "Hide the rest" : "Reveal "}
-                      {!state.revealAll && <span className="hidden sm:inline">the whole book</span>}
-                      {!state.revealAll && <span className="sm:hidden">all</span>}
+                      {state.revealAll ? (
+                        t("atlas.hideRest")
+                      ) : (
+                        <>
+                          <span className="hidden sm:inline">{t("atlas.revealBook")}</span>
+                          <span className="sm:hidden">{t("atlas.revealShort")}</span>
+                        </>
+                      )}
                     </span>
                   </button>
                 )}
                 {state.found.length > 0 && (
-                  <button type="button" className="btn-night !min-h-8 !px-2.5 !text-sm" onClick={reset} aria-label="Reset the atlas">
+                  <button type="button" className="btn-night !min-h-8 !px-2.5 !text-sm" onClick={reset} aria-label={t("atlas.reset")} title={t("atlas.reset")}>
                     <ResetIcon size={16} />
                   </button>
                 )}
@@ -708,17 +767,17 @@ export default function HauntedAtlas() {
         </section>
 
         {/* Page panel */}
-        <aside ref={panel} data-panel className="paper relative z-10 flex-1 px-5 py-6 sm:px-7 lg:order-1 lg:overflow-y-auto" aria-label="The page">
+        <aside ref={panel} data-panel className="paper relative z-10 flex-1 px-5 py-6 sm:px-7 lg:order-1 lg:overflow-y-auto" aria-label={t("page.title")}>
           {state.problem && (
             <div role="alert" className="mb-5 rounded-lg border border-blood/40 bg-blood/10 p-4">
-              <p className="font-display text-lg text-blood">{state.problem.title}</p>
-              <p className="mt-1 text-sepia/90">{state.problem.detail}</p>
+              <p className="font-display text-lg text-blood">{t(state.problem.title)}</p>
+              <p className="mt-1 text-sepia/90">{t(state.problem.detail)}</p>
               <div className="mt-3 flex gap-2">
                 <button type="button" className="btn-quill !min-h-9 !text-base" onClick={() => uploadInput.current?.click()}>
-                  <UploadIcon size={18} /> Photo or PDF
+                  <UploadIcon size={18} /> {t("start.upload")}
                 </button>
                 <button type="button" className="btn-quill !min-h-9 !text-base" onClick={() => dispatch({ type: "problem", problem: null })}>
-                  Dismiss
+                  {t("problem.dismiss")}
                 </button>
               </div>
             </div>
@@ -740,7 +799,7 @@ export default function HauntedAtlas() {
           {state.phase === "idle" && (
             <StartPanel
               book={book}
-              cityCount={GAZETTEER.length}
+              placeCount={GAZETTEER.length}
               onOpenCamera={openCamera}
               onUpload={(f) => void readFile(f)}
               onSample={(s) => void readSample(s)}
@@ -753,7 +812,12 @@ export default function HauntedAtlas() {
           )}
 
           {state.phase === "reading" && (
-            <ReadingProgress preview={state.preview} progress={state.progress} book={state.bookProgress} onStop={stopReading} />
+            <ReadingProgress
+              preview={state.preview}
+              progress={state.progress}
+              book={state.bookProgress ? { ...state.bookProgress, found: state.bookProgress.found.map(L) } : null}
+              onStop={stopReading}
+            />
           )}
 
           {state.phase === "result" && reading && page && (
@@ -763,23 +827,29 @@ export default function HauntedAtlas() {
                 <div className="min-w-0">
                   <p className="truncate font-caps text-sm tracking-[0.12em] text-sepia-2">
                     {isBook
-                      ? `${reading.name} · ${reading.partial ? `${reading.pages.length} of ${reading.totalPages}` : reading.pages.length} pages · ${(reading.ms / 1000).toFixed(1)} s`
-                      : `Page read · ${Math.round(page.confidence * 100)}% sure`}
+                      ? t("result.bookLine", {
+                          name: reading.name,
+                          pages: reading.partial ? t("result.partOf", { read: reading.pages.length, total: reading.totalPages }) : reading.pages.length,
+                          secs: (reading.ms / 1000).toFixed(1),
+                        })
+                      : t("result.pageRead", { pct: Math.round(page.confidence * 100) })}
                   </p>
                   <h2 className="font-display text-[1.75rem] leading-tight text-sepia">
                     {isBook
-                      ? `${bookIndex.length} ${bookIndex.length === 1 ? "place" : "places"} in this book`
+                      ? bookIndex.length === 1
+                        ? t("result.inBookOne")
+                        : t("result.inBook", { n: bookIndex.length })
                       : pageSteps.length === 0
-                        ? "No known places here"
+                        ? t("result.none")
                         : pageSteps.length === 1
-                          ? "One place on this page"
-                          : `${pageSteps.length} places on this page`}
+                          ? t("result.one")
+                          : t("result.many", { n: pageSteps.length })}
                   </h2>
                 </div>
                 <div className="flex gap-2">
                   {!isBook && (
                     <button type="button" className="btn-quill !min-h-10 !text-base" onClick={openCamera}>
-                      Next page
+                      {t("result.nextPage")}
                     </button>
                   )}
                   <button
@@ -790,7 +860,7 @@ export default function HauntedAtlas() {
                       dispatch({ type: "home" });
                     }}
                   >
-                    Back
+                    {t("result.back")}
                   </button>
                 </div>
               </div>
@@ -798,34 +868,27 @@ export default function HauntedAtlas() {
               {state.notice && (
                 <p className="flex items-start gap-2 rounded-lg border border-gold/50 bg-parchment-2/80 p-3 text-sepia" role="status">
                   <BookIcon size={18} className="mt-0.5 shrink-0 text-blood" />
-                  {state.notice}
+                  {t("result.recognized", { title: state.notice })}
                 </p>
               )}
               {isBook && reading.partial && (
                 <p className="rounded-lg border border-sepia/30 bg-parchment-2/70 p-3 text-sepia/90" role="status">
-                  You stopped after page {reading.pages.at(-1)?.number}. The map shows the places up to there.
+                  {t("result.partial", { n: reading.pages.at(-1)?.number ?? 0 })}
                 </p>
               )}
-              {isBook && reading.pages.some((p) => p.method === "ocr") && (
+              {isBook && scannedCount > 0 && (
                 <p className="text-sm text-sepia-2">
-                  {(() => {
-                    const n = reading.pages.filter((p) => p.method === "ocr").length;
-                    return n === reading.pages.length
-                      ? `All ${n} pages are scans, so each one was read with OCR.`
-                      : `${n} scanned ${n === 1 ? "page was" : "pages were"} read with OCR; the rest came from the PDF's own text.`;
-                  })()}
+                  {scannedCount === reading.pages.length ? t("result.allScanned", { n: scannedCount }) : t("result.someScanned", { n: scannedCount })}
                 </p>
               )}
               {lowConfidence && (
                 <p className="rounded-lg border border-sepia/30 bg-parchment-2/70 p-3 text-sepia/90" role="status">
-                  The photo looks blurry or dark, so some words may be wrong. Try again in better light, closer to the page.
+                  {t("result.lowConfidence")}
                 </p>
               )}
               {!lowConfidence && !isBook && pageSteps.length === 0 && (
                 <p className="rounded-lg border border-sepia/30 bg-parchment-2/70 p-3 text-sepia/90" role="status">
-                  {prepared
-                    ? "None of the places of this book appear on this page. Try another page, or reveal the whole book on the map."
-                    : "No major world city is named on this page. Try another page."}
+                  {prepared ? t("result.noneBook") : t("result.noneAny")}
                 </p>
               )}
 
@@ -834,23 +897,23 @@ export default function HauntedAtlas() {
                 <div className="flex flex-wrap items-center gap-2">
                   {state.playing ? (
                     <button type="button" className="btn-wax" onClick={stop}>
-                      <StopIcon /> Stop the journey
+                      <StopIcon /> {t("journey.stop")}
                     </button>
                   ) : (
                     <button type="button" className="btn-wax" onClick={() => startJourney(isBook ? "book" : "page")}>
                       <PlayIcon />{" "}
                       {isBook
                         ? state.tourKind === "book" && state.active !== null
-                          ? "Continue through the book"
-                          : "Journey through the book"
+                          ? t("journey.bookContinue")
+                          : t("journey.book")
                         : state.active === null
-                          ? "Begin the journey"
-                          : "Continue the journey"}
+                          ? t("journey.begin")
+                          : t("journey.continue")}
                     </button>
                   )}
                   {isBook && !state.playing && pageSteps.length > 0 && (
                     <button type="button" className="btn-quill" onClick={() => startJourney("page")}>
-                      <PlayIcon size={16} /> This page
+                      <PlayIcon size={16} /> {t("journey.thisPage")}
                     </button>
                   )}
                   <button
@@ -862,27 +925,27 @@ export default function HauntedAtlas() {
                     }}
                     aria-pressed={voiceOn}
                     disabled={!voiceSupported}
-                    title={voiceSupported ? undefined : "This browser has no voice. The journey still plays."}
+                    title={voiceSupported ? undefined : t("journey.noVoiceTitle")}
                   >
                     {voiceOn && voiceSupported ? <VoiceIcon /> : <MuteIcon />}
-                    {voiceSupported ? (voiceOn ? "Voice on" : "Voice off") : "No voice here"}
+                    {voiceSupported ? (voiceOn ? t("journey.voiceOn") : t("journey.voiceOff")) : t("journey.noVoice")}
                   </button>
                   {activeStep && (
                     <span className="font-caps text-sm tracking-wider text-sepia-2">
-                      Step {state.active! + 1} of {state.tour.length}
+                      {t("journey.step", { i: state.active! + 1, n: state.tour.length })}
                     </span>
                   )}
                 </div>
               )}
 
-              {activeStep && <PlaceCard place={activeStep.place} pages={activePages ? pageRanges(activePages, 5) : undefined} />}
+              {activePlace && <PlaceCard place={activePlace} pages={activePages ? pageRanges(activePages, 5) : undefined} />}
 
               {isBook && (
                 <BookNavigator
                   part="pager"
                   pages={reading.pages}
                   pageIndex={state.pageIndex}
-                  index={bookIndex}
+                  index={localIndex}
                   activePlaceId={activeStep?.place.id ?? null}
                   onGo={goToPage}
                   onPlace={(place, pageIndex) => selectOnPage(place.id, pageIndex)}
@@ -893,21 +956,20 @@ export default function HauntedAtlas() {
                 <h3 id="transcript-title" className="mb-2 flex items-baseline justify-between font-display text-xl text-sepia">
                   {isBook ? (
                     <>
-                      <span>
-                        Page <span className="font-serif [font-variant-numeric:lining-nums]">{page.number}</span>
-                      </span>
+                      <span>{t("page.number", { n: "\u0000" }).split("\u0000").flatMap((part, i) => (i ? [num(page.number), part] : [part]))}</span>
                       <span className="font-caps text-xs tracking-wider text-sepia-2">
-                        {page.method === "ocr" ? `scanned · ${Math.round(page.confidence * 100)}% sure` : "text of the PDF"}
+                        {page.method === "ocr" ? t("page.scanned", { pct: Math.round(page.confidence * 100) }) : t("page.textLayer")}
                       </span>
                     </>
                   ) : (
-                    "The page"
+                    t("page.title")
                   )}
                 </h3>
                 <Transcript
                   text={page.text}
                   matches={page.matches}
                   activeMatch={activeMatch}
+                  titleFor={(p) => L(p).name}
                   onSelect={(matchIndex) => {
                     const id = page.matches[matchIndex]?.place.id;
                     if (id) selectOnPage(id, state.pageIndex);
@@ -918,7 +980,7 @@ export default function HauntedAtlas() {
               {!isBook && pageSteps.length > 0 && (
                 <section aria-labelledby="places-title">
                   <h3 id="places-title" className="mb-2 font-display text-xl text-sepia">
-                    Places on this page
+                    {t("page.places")}
                   </h3>
                   <ul className="flex flex-wrap gap-2">
                     {pageSteps.map((s, i) => (
@@ -931,7 +993,7 @@ export default function HauntedAtlas() {
                             state.active === i ? "border-thread bg-thread text-[#fff4e6]" : "border-sepia/30 bg-parchment-2/60 text-sepia hover:border-blood/60"
                           }`}
                         >
-                          {s.place.name}
+                          {L(s.place).name}
                         </button>
                       </li>
                     ))}
@@ -943,7 +1005,7 @@ export default function HauntedAtlas() {
                   part="index"
                   pages={reading.pages}
                   pageIndex={state.pageIndex}
-                  index={bookIndex}
+                  index={localIndex}
                   activePlaceId={activeStep?.place.id ?? null}
                   onGo={goToPage}
                   onPlace={(place, pageIndex) => selectOnPage(place.id, pageIndex)}

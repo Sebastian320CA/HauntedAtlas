@@ -1,17 +1,10 @@
-import type { Place } from "@/contracts";
+"use client";
 
-const KIND: Record<Place["kind"], string> = {
-  city: "City",
-  town: "Town",
-  district: "District of London",
-  region: "Region",
-  mountains: "Mountain range",
-  sea: "Sea route",
-  landmark: "Landmark",
-};
+import type { Place } from "@/contracts";
+import { useI18n, type StringKey } from "@/i18n";
 
 const roman = (n: number) => {
-  const table: [number, string][] = [[10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]];
+  const table: [number, string][] = [[50, "L"], [40, "XL"], [10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]];
   let out = "";
   for (const [v, s] of table) {
     while (n >= v) {
@@ -22,27 +15,28 @@ const roman = (n: number) => {
   return out;
 };
 
-/** What the reader should know about the active place. */
+/** What the reader should know about the active place. `place` is already localized. */
 export default function PlaceCard({ place, pages }: { place: Place; pages?: string }) {
-  const kind = place.bookId === "any" ? place.note ?? "City" : KIND[place.kind];
+  const { t } = useI18n();
+  const kind = place.bookId === "any" ? place.note ?? t("kind.city") : t(`kind.${place.kind}` as StringKey);
   return (
     <article className="rounded-lg border border-sepia/25 border-l-4 border-l-thread/80 bg-parchment-2/70 p-5" aria-live="polite">
       <p className="font-caps text-xs tracking-[0.14em] text-sepia-2">
         {kind}
-        {place.chapter ? ` · first in Chapter ${roman(place.chapter)}` : ""}
-        {pages ? ` · pages ${pages}` : ""}
+        {place.chapter ? t("card.firstIn", { n: roman(place.chapter) }) : ""}
+        {pages ? t("card.pages", { pages }) : ""}
       </p>
       <h3 className="mt-1 font-display text-[1.7rem] leading-tight text-sepia">{place.name}</h3>
       {(place.fictional || place.approximate) && (
         <p className="mt-2 flex flex-wrap gap-2">
           {place.fictional && (
             <span className="rounded-full border border-blood/40 bg-blood/10 px-2.5 py-0.5 font-caps text-xs tracking-wider text-blood">
-              Fictional place
+              {t("card.fictional")}
             </span>
           )}
           {place.approximate && (
             <span className="rounded-full border border-sepia/30 px-2.5 py-0.5 font-caps text-xs tracking-wider text-sepia-2">
-              Approximate location
+              {t("card.approximate")}
             </span>
           )}
         </p>

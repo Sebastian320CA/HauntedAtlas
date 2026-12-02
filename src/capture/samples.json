@@ -54,5 +54,37 @@
     "chapter": "Chapter XXXIII",
     "image": "/samples/eighty-queenstown.jpg",
     "text": "The Henrietta Burns Her Own Timbers\n\nThe railings, fittings, the greater part of the deck, and top sides disappeared on the 20th, and the Henrietta was now only a flat hulk. But on this day they sighted the Irish coast and Fastnet Light. By ten in the evening they were passing Queenstown. Phileas Fogg had only twenty-four hours more in which to get to London; that length of time was necessary to reach Liverpool, with all steam on. And the steam was about to give out altogether!\n\n\"Sir,\" said Captain Speedy, who was now deeply interested in Mr. Fogg's project, \"I really commiserate you. Everything is against you. We are only opposite Queenstown.\"\n\n\"Ah,\" said Mr. Fogg, \"is that place where we see the lights Queenstown?\""
+  },
+  {
+    "id": "maria-home",
+    "bookId": "maria",
+    "label": "Efraín leaves home",
+    "chapter": "Capítulo I",
+    "image": "/samples/maria-home.jpg",
+    "text": "La casa paterna\n\nEra yo niño aún cuando me alejaron de la casa paterna para que diera principio a mis estudios en el colegio del doctor Lorenzo María Lleras, establecido en Bogotá hacía pocos años, y famoso en toda la República por aquel tiempo.\n\nA la mañana siguiente mi padre desató de mi cabeza, humedecida por tantas lágrimas, los brazos de mi madre. Mis hermanas al decirme sus adioses las enjugaron con besos. María esperó humildemente su turno, y balbuciendo su despedida, juntó su mejilla sonrosada a la mía, helada por la primera sensación de dolor.\n\nPocos momentos después seguí a mi padre, que ocultaba el rostro a mis miradas. Las pisadas de nuestros caballos en el sendero guijarroso ahogaban mis últimos sollozos. El rumor del Sabaletas, cuyas vegas quedaban a nuestra derecha, se aminoraba por instantes. Dábamos ya la vuelta a una de las colinas de la vereda en las que solían divisarse desde la casa viajeros deseados; volví la vista hacia ella buscando uno de tantos seres queridos: María estaba bajo las enredaderas que adornaban las ventanas del aposento de mi madre."
+  },
+  {
+    "id": "maria-jamaica",
+    "bookId": "maria",
+    "label": "María's childhood in Jamaica",
+    "chapter": "Capítulo VII",
+    "image": "/samples/maria-jamaica.jpg",
+    "text": "Ester, la hija de Salomón\n\nCuando hizo mi padre el último viaje a las Antillas, Salomón, primo suyo a quien mucho había amado desde la niñez, acababa de perder su esposa. Muy jóvenes habían venido juntos a Sur-América; y en uno de sus viajes se enamoró mi padre de la hija de un español, intrépido capitán de navío, que después de haber dejado el servicio por algunos años, se vio forzado en 1819 a tomar nuevamente las armas en defensa de los reyes de España, y que murió fusilado en Majagual el veinte de mayo de 1820.\n\nA pocos días se daba a la vela en la bahía de Montego la goleta que debía conducir a mi padre a las costas de Nueva Granada.\n\nHabrían corrido unos seis años. Al entrar yo una tarde al cuarto de mi padre, le oí sollozar: tenía los brazos cruzados sobre la mesa, y en ellos apoyaba la frente; cerca de él mi madre lloraba, y en sus rodillas reclinaba María la cabeza, sin comprender ese dolor y casi indiferente a los lamentos de su tío: era que una carta de Kingston, recibida aquel día, daba la nueva de la muerte de Salomón."
+  },
+  {
+    "id": "maria-nay",
+    "bookId": "maria",
+    "label": "Nay's story: Urabá and the Chocó",
+    "chapter": "Capítulos XLII–XLIII",
+    "image": "/samples/maria-nay.jpg",
+    "text": "Nay y Sinar\n\nEra el dueño de casa un irlandés llamado William Sardick, establecido hacía dos años en el golfo de Urabá, no lejos de Turbo, y su esposa, a quien Nay oyó nombrar Gabriela, una mestiza cartagenera de nacimiento.\n\nExplotábanse en aquel tiempo muchas minas de oro en el Chocó; y si se tiene en cuenta el rudimental sistema empleado para elaborarlas, bien merecen ser calificados de considerables sus productos. Los dueños ocupaban cuadrillas de esclavos en tales trabajos. Introducíanse por el Atrato la mayor parte de las mercancías extranjeras que se consumían en el Cauca y naturalmente las destinadas a expenderse en el Chocó. Los mercados de Kingston y de Cartagena eran los más frecuentados por los comerciantes importadores. Existía en Turbo una bodega."
+  },
+  {
+    "id": "maria-return",
+    "bookId": "maria",
+    "label": "Landing at Buenaventura",
+    "chapter": "Capítulo LVI",
+    "image": "/samples/maria-return.jpg",
+    "text": "El regreso\n\nHundíase en los confines nebulosos del Pacífico el sol del veinticinco de julio, llenando el horizonte de resplandores de oro y rubí; persiguiendo con sus rayos horizontales hasta las olas azuladas que iban como fugitivas a ocultarse bajo las selvas sombrías de la costa. La Emilia López, a bordo de la cual venía yo de Panamá, fondeó en la bahía de Buenaventura después de haber jugueteado sobre la alfombra marina acariciada por las brisas del litoral.\n\nReclinado sobre el barandaje de cubierta, contemplé esas montañas a vista de las cuales sentía renacer tan dulces esperanzas. Diecisiete meses antes rodando a sus pies, impulsado por las corrientes tumultuosas del Dagua, mi corazón había dicho un adiós a cada una de ellas, y su soledad y silencio habían armonizado con mi dolor."
   }
 ]

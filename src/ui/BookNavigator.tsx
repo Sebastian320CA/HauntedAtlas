@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { Place } from "@/contracts";
+import { useI18n } from "@/i18n";
 import { pageRanges, type PageRead, type PlaceInBook } from "@/journey";
 import { ChevronIcon } from "./icons";
 
@@ -38,6 +39,7 @@ export default function BookNavigator({
   onPlace,
 }: Props) {
   const [draft, setDraft] = useState<string | null>(null);
+  const { t } = useI18n();
   const page = pages[pageIndex];
   const maxPlaces = Math.max(
     1,
@@ -58,12 +60,12 @@ export default function BookNavigator({
             className="btn-quill !min-h-10 !px-2.5"
             onClick={() => go(pageIndex - 1)}
             disabled={pageIndex === 0}
-            aria-label="Previous page"
+            aria-label={t("nav.prev")}
           >
             <ChevronIcon dir="left" />
           </button>
           <label className="flex items-center gap-2 font-display text-lg text-sepia">
-            Page
+            {t("nav.page")}
             <input
               type="text"
               inputMode="numeric"
@@ -83,10 +85,10 @@ export default function BookNavigator({
               onKeyDown={(e) =>
                 e.key === "Enter" && (e.target as HTMLInputElement).blur()
               }
-              aria-label="Go to page"
+              aria-label={t("nav.goTo")}
             />
             <span className="font-serif text-base text-sepia-2 [font-variant-numeric:lining-nums]">
-              of {pages.length}
+              {t("nav.of", { n: pages.length })}
             </span>
           </label>
           <button
@@ -94,18 +96,18 @@ export default function BookNavigator({
             className="btn-quill !min-h-10 !px-2.5"
             onClick={() => go(pageIndex + 1)}
             disabled={pageIndex >= pages.length - 1}
-            aria-label="Next page"
+            aria-label={t("nav.next")}
           >
             <ChevronIcon />
           </button>
           <span className="ml-auto hidden items-center gap-1 text-sm text-sepia-2 lg:flex">
-            <kbd className="rounded border border-sepia/30 px-1 py-0.5" aria-label="Left arrow">
+            <kbd className="rounded border border-sepia/30 px-1 py-0.5" aria-label={t("nav.left")}>
               <ChevronIcon dir="left" size={12} />
             </kbd>
-            <kbd className="rounded border border-sepia/30 px-1 py-0.5" aria-label="Right arrow">
+            <kbd className="rounded border border-sepia/30 px-1 py-0.5" aria-label={t("nav.right")}>
               <ChevronIcon size={12} />
             </kbd>
-            turn pages
+            {t("nav.turn")}
           </span>
         </div>
 
@@ -116,8 +118,8 @@ export default function BookNavigator({
             className="btn-quill !min-h-12 !px-2"
             onClick={() => prevWith !== null && go(prevWith)}
             disabled={prevWith === null}
-            aria-label="Previous page with places"
-            title="Previous page with places"
+            aria-label={t("nav.prevPlace")}
+            title={t("nav.prevPlace")}
           >
             <ChevronIcon dir="left" size={18} />
           </button>
@@ -128,7 +130,7 @@ export default function BookNavigator({
               const r = e.currentTarget.getBoundingClientRect();
               go(Math.floor(((e.clientX - r.left) / r.width) * pages.length));
             }}
-            title="Every page of the book. Click to open a page."
+            title={t("nav.spine")}
           >
             <div className="flex h-full items-end gap-px">
               {pages.map((p, i) => {
@@ -156,8 +158,8 @@ export default function BookNavigator({
             className="btn-quill !min-h-12 !px-2"
             onClick={() => nextWith !== null && go(nextWith)}
             disabled={nextWith === null}
-            aria-label="Next page with places"
-            title="Next page with places"
+            aria-label={t("nav.nextPlace")}
+            title={t("nav.nextPlace")}
           >
             <ChevronIcon size={18} />
           </button>
@@ -174,12 +176,12 @@ export default function BookNavigator({
         open
       >
         <summary className="cursor-pointer list-none font-display text-lg text-sepia">
-          Places in this book{" "}
+          {t("nav.index")}{" "}
           <span className="font-serif text-base text-sepia-2 [font-variant-numeric:lining-nums]">
             ({index.length})
           </span>
           <span className="float-right font-caps text-xs tracking-wider text-sepia-2 group-open:hidden">
-            Show
+            {t("nav.show")}
           </span>
         </summary>
         <ul className="mt-3 grid max-h-64 gap-1 overflow-y-auto pr-1 sm:grid-cols-2">
@@ -208,11 +210,7 @@ export default function BookNavigator({
                   <span
                     className={`shrink-0 font-serif text-sm [font-variant-numeric:lining-nums] ${active ? "text-[#fff4e6]/85" : "text-sepia-2"}`}
                   >
-                    p.{" "}
-                    {pageRanges(
-                      e.pageIndexes.map((i) => pages[i].number),
-                      3,
-                    )}
+                    {t("nav.pages", { pages: pageRanges(e.pageIndexes.map((i) => pages[i].number), 3) })}
                   </span>
                 </button>
               </li>

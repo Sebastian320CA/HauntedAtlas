@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import type { PlaceMatch } from "@/contracts";
+import type { Place, PlaceMatch } from "@/contracts";
 
 interface Props {
   text: string;
@@ -7,10 +7,12 @@ interface Props {
   /** Index (in `matches`) of the word the thread starts from. */
   activeMatch: number | null;
   onSelect: (matchIndex: number) => void;
+  /** Name to show on hover (localized). */
+  titleFor?: (place: Place) => string;
 }
 
 /** The text read from the page, with every place a button. */
-export default function Transcript({ text, matches, activeMatch, onSelect }: Props) {
+export default function Transcript({ text, matches, activeMatch, onSelect, titleFor }: Props) {
   const parts: React.ReactNode[] = [];
   let cursor = 0;
   matches.forEach((m, i) => {
@@ -24,7 +26,7 @@ export default function Transcript({ text, matches, activeMatch, onSelect }: Pro
         className="place-mark"
         aria-pressed={active}
         data-stitch-from={active ? "true" : undefined}
-        title={m.place.name}
+        title={titleFor ? titleFor(m.place) : m.place.name}
         onClick={() => onSelect(i)}
       >
         {text.slice(m.start, m.end)}

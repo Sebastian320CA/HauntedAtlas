@@ -1,4 +1,4 @@
-import type { CaptureService, OcrProgress } from "@/contracts";
+import type { CaptureService, OcrLanguage, OcrProgress } from "@/contracts";
 import { cleanOcrText } from "./clean";
 
 /** Where `scripts/copy-vendor-assets.mjs` puts the pdf.js worker and its data. */
@@ -92,6 +92,8 @@ export interface OpenedPdf {
     capture: CaptureService;
     signal?: AbortSignal;
     onProgress?: (p: PdfProgress) => void;
+    /** OCR languages for scanned pages. */
+    languages?: OcrLanguage[];
   }): AsyncGenerator<PdfPage>;
   close(): Promise<void>;
 }
@@ -140,7 +142,7 @@ export async function openPdf(data: ArrayBuffer): Promise<OpenedPdf> {
         return null;
       }
     },
-    async *read({ capture, signal, onProgress }) {
+    async *read({ capture, signal, onProgress, languages }) {
       for (let n = 1; n <= doc.numPages; n++) {
         if (signal?.aborted) return;
         const page = await doc.getPage(n);
@@ -156,8 +158,11 @@ export async function openPdf(data: ArrayBuffer): Promise<OpenedPdf> {
         onProgress?.({ page: n, pages: doc.numPages, method: "ocr" });
         const canvas = await render(n, OCR_RENDER_WIDTH);
         if (signal?.aborted) return;
-        const result = await capture.recognize(canvas, "upload", (ocr) =>
-          onProgress?.({ page: n, pages: doc.numPages, method: "ocr", ocr }),
+        const result = await capture.recognize(
+          canvas,
+          "upload",
+          (ocr) => onProgress?.({ page: n, pages: doc.numPages, method: "ocr", ocr }),
+          languages,
         );
         yield { number: n, text: result.text, confidence: result.confidence, method: "ocr" };
       }
