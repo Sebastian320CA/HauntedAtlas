@@ -4,7 +4,7 @@
 
 **Kiroween 2026 · Category: Frankenstein** · Built with [Kiro](https://kiro.dev) · [MIT](LICENSE)
 
-
+**Live demo:** https://patchwork-one-sigma.vercel.app (no login, no keys) · **Demo video:** _add the YouTube URL here_
 
 Haunted Atlas keeps the book and gives it what a screen does well. Aim your phone at a page, or
 open a PDF of the whole novel: the app reads it, finds the real places in it, sails a night-time
