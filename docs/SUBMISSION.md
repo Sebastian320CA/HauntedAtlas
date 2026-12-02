@@ -10,7 +10,7 @@ social post on original thoughts, so write that one yourself.
 - **Bonus categories:** Best Student Project (only if you are a student: LinkedIn, student
   email, year and degree, school name), Blog post, Social Blitz.
 - **App URL:** https://haunted-atlas.vercel.app (no login needed)
-- **Repository:** https://github.com/Sebastian320CA/PATCHWORK
+- **Repository:** https://github.com/Sebastian320CA/HauntedAtlas
 - **Video:** _YouTube URL, public, under 3 minutes_
 
 ## Testing instructions for judges
