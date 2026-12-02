@@ -73,8 +73,8 @@ IDE or CLI on this repo gets them automatically, including the new `guard-readin
 
 ---
 
-**2026-12-02 · Sebastian (idea from Daimerson) · Web · New spec: books-and-globe**
-Daimerson suggested whole PDFs, not only photos. Wrote `.kiro/specs/books-and-globe` first: read a
+**2026-12-02 · Sebastian · Web · New spec: books-and-globe**
+The next goal was whole PDFs, not only photos. Wrote `.kiro/specs/books-and-globe` first: read a
 whole PDF (text layer, OCR for scanned pages), explore a whole book, a second prepared book with
 recognition, and a globe. Then implemented its nine tasks.
 
@@ -110,7 +110,7 @@ in the tests themselves (a point exactly 180° away, and `-0`), which were fixed
   through OCR, and the book was recognized.
 
 **2026-12-02 · Sebastian · Web · A bug only a second computer could show**
-On Daimerson's computer the page looked right but nothing responded: the book selector changed
+On a second computer the page looked right but nothing responded: the book selector changed
 while the page stayed on Dracula, About did not open, the globe stayed black. That pattern means
 React never started. Reproduced it: Next.js 16 blocks its own development scripts when the page is
 opened from `127.0.0.1` instead of `localhost` (the server log said so, the browser said nothing).
