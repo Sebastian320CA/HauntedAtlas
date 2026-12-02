@@ -64,6 +64,23 @@ export const PageIcon = (p: IconProps) => (
     <path d="M14 3.5V8h5M9 12h7M9 15.5h7" />
   </Svg>
 );
+export const BookIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M5 4.5h10.5a3 3 0 0 1 3 3V20H8a3 3 0 0 1-3-3z" />
+    <path d="M5 17a3 3 0 0 1 3-3h10.5M9 8h6" />
+  </Svg>
+);
+export const ChevronIcon = ({ dir = "right", ...p }: IconProps & { dir?: "left" | "right" }) => (
+  <Svg {...p}>
+    <path d={dir === "right" ? "m9 5 7 7-7 7" : "m15 5-7 7 7 7"} />
+  </Svg>
+);
+export const GlobeIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M3.5 12h17M12 3.5c2.6 2.4 3.8 5.2 3.8 8.5s-1.2 6.1-3.8 8.5c-2.6-2.4-3.8-5.2-3.8-8.5S9.4 5.9 12 3.5z" />
+  </Svg>
+);
 export const EyeIcon = (p: IconProps) => (
   <Svg {...p}>
     <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" />

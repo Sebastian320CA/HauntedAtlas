@@ -33,11 +33,47 @@ export function graticule(step = 5) {
   return { type: "FeatureCollection" as const, features };
 }
 
+/** Longitude of b shifted by ±360 so that it is at most 180° from a (the short way round). */
+export function unwrapLng(fromLng: number, lng: number): number {
+  let x = lng;
+  while (x - fromLng > 180) x -= 360;
+  while (x - fromLng < -180) x += 360;
+  return x;
+}
+
 /**
- * A gently curved line from a to b (a sewn thread, not a ruler line).
- * The bend is perpendicular to the segment and proportional to its length.
+ * Bounds that frame the places the short way round the globe: [[west, south], [east, north]].
+ * East may be greater than 180 when the places straddle the antimeridian (MapLibre accepts that).
  */
-export function curvedLine(a: LatLng, b: LatLng, bend = 0.14, samples = 24): Position[] {
+export function boundsFor(places: LatLng[]): [[number, number], [number, number]] | null {
+  if (places.length === 0) return null;
+  const lngs = [...new Set(places.map((p) => ((((p.lng + 180) % 360) + 360) % 360) - 180))].sort((a, b) => a - b);
+  // The widest empty gap between neighbouring longitudes is left outside the frame.
+  let gapAfter = lngs.length - 1;
+  let widest = lngs[0] + 360 - lngs[lngs.length - 1];
+  for (let i = 0; i < lngs.length - 1; i++) {
+    const gap = lngs[i + 1] - lngs[i];
+    if (gap > widest) {
+      widest = gap;
+      gapAfter = i;
+    }
+  }
+  const west = lngs[(gapAfter + 1) % lngs.length];
+  const east = unwrapLng(west, lngs[gapAfter]) < west ? lngs[gapAfter] + 360 : unwrapLng(west, lngs[gapAfter]);
+  const lats = places.map((p) => p.lat);
+  return [
+    [west, Math.min(...lats)],
+    [Math.max(east, west), Math.max(...lats)],
+  ];
+}
+
+/**
+ * A gently curved line from a to b (a sewn thread, not a ruler line), going the
+ * short way round the globe. The bend is perpendicular to the segment and
+ * proportional to its length.
+ */
+export function curvedLine(a: LatLng, bIn: LatLng, bend = 0.14, samples = 24): Position[] {
+  const b = { lat: bIn.lat, lng: unwrapLng(a.lng, bIn.lng) };
   const dx = b.lng - a.lng;
   const dy = b.lat - a.lat;
   const cx = (a.lng + b.lng) / 2 - dy * bend;
@@ -88,6 +124,14 @@ export function buildStyle(geoBase = "/geo"): StyleSpecification {
   const c = MAP_COLORS;
   return {
     version: 8,
+    // A night globe that flattens into a map as you zoom in.
+    projection: { type: "globe" },
+    sky: {
+      "sky-color": "#06080c",
+      "horizon-color": "#3a2412",
+      "fog-color": "#0a0e13",
+      "atmosphere-blend": ["interpolate", ["linear"], ["zoom"], 0, 0.9, 4, 0.45, 7, 0],
+    },
     sources: {
       graticule: { type: "geojson", data: graticule(5) },
       land: { type: "geojson", data: `${geoBase}/land.json` },

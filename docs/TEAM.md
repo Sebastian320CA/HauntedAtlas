@@ -1,11 +1,11 @@
 # Team and module ownership
 
-| Module | Folders | Owner (GitHub) | Kiro surface | Kiro feature to explore |
+The team has two members.
+
+| Member | GitHub | Owns | Kiro surface | Kiro feature to explore |
 |---|---|---|---|---|
-| Capture and reading | `src/capture` | _TBD_ | IDE | Hooks (`guard-reading-pipeline`), Playwright power |
-| Places and map | `src/places`, `src/map` | _TBD_ | IDE | Property-based tests in the spec runner (IDE only) |
-| Experience | `src/ui`, `src/journey`, `src/narration` | _TBD_ | Web | Steering (`design.md`), `demo-checker` agent |
-| Integrator and submission Representative | `src/app`, `src/contracts`, CI, deploy | Sebastian320CA | Web / CLI | Specs, submission checks |
+| Sebastian | Sebastian320CA | Integrator and submission Representative: `src/app`, `src/contracts`, `src/ui`, CI, deploy | Web / CLI | Specs, steering, submission checks |
+| Daimerson | daimersonAvila | `src/capture` (photos, PDFs, OCR), `src/places` (books, matcher), `src/map` | IDE | Hooks (`guard-reading-pipeline`), property-based tests in the spec runner (IDE only), `demo-checker` agent |
 
 The first full version was built in one Kiro Web session (see `docs/kiro-log.md`). Each owner now
 takes over their module: review the spec in `.kiro/specs`, improve, and log what Kiro did.

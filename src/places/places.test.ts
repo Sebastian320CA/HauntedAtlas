@@ -7,7 +7,9 @@ import {
   BOOKS,
   createMockPlaceFinder,
   createPlaceFinder,
+  detectBook,
   DRACULA,
+  EIGHTY_DAYS,
   editDistance,
   GAZETTEER,
   MOCK_BOOK_ID,
@@ -24,6 +26,7 @@ const ids = (text: string, book = DRACULA.id) => finder.findPlaces(text, book).m
 placeFinderContract("mock", () => createMockPlaceFinder(), MOCK_BOOK_ID);
 placeFinderContract("real / Dracula", () => createPlaceFinder(), DRACULA.id);
 placeFinderContract("real / any book", () => createPlaceFinder(), ANY_BOOK);
+placeFinderContract("real / Eighty Days", () => createPlaceFinder(), EIGHTY_DAYS.id);
 
 describe("normalize and tokenize", () => {
   it("removes accents, hyphens and apostrophes", () => {
@@ -182,7 +185,7 @@ describe("data quality", () => {
   });
 
   it("every curated place is mentioned in the book (chapter and quote recorded)", () => {
-    for (const p of DRACULA.places) {
+    for (const p of BOOKS.flatMap((b) => b.places)) {
       expect(p.chapter, p.id).toBeGreaterThan(0);
       expect(p.firstQuote?.length, p.id).toBeGreaterThan(10);
     }
@@ -199,6 +202,57 @@ describe("data quality", () => {
   });
 
   it("fictional places are also marked approximate", () => {
-    for (const p of DRACULA.places.filter((x) => x.fictional)) expect(p.approximate, p.id).toBe(true);
+    for (const p of BOOKS.flatMap((b) => b.places).filter((x) => x.fictional)) expect(p.approximate, p.id).toBe(true);
+  });
+});
+
+describe("Around the World in Eighty Days", () => {
+  const eighty = (text: string) => ids(text, EIGHTY_DAYS.id);
+
+  it("reads the Daily Telegraph's itinerary (Chapter III)", () => {
+    const text =
+      "From London to Suez via Mont Cenis and Brindisi, by rail and steamboats ......... 7 days " +
+      "From Suez to Bombay, by steamer .... 13 From Bombay to Calcutta, by rail .... 3 " +
+      "From Calcutta to Hong Kong, by steamer .... 13 From Hong Kong to Yokohama (Japan), by steamer .... 6 " +
+      "From Yokohama to San Francisco, by steamer .... 22 From San Francisco to New York, by rail .... 7 " +
+      "From New York to London, by steamer and rail .... 9";
+    expect([...new Set(eighty(text))]).toEqual([
+      "london", "suez", "mont-cenis", "brindisi", "mumbai", "kolkata", "hong-kong", "yokohama", "san-francisco", "new-york",
+    ]);
+  });
+
+  it("finds every name and alias in random filler text", () => {
+    const aliasArb = fc.constantFrom(
+      ...EIGHTY_DAYS.places.flatMap((p) => [p.name, ...p.aliases].map((name) => ({ id: p.id, name }))),
+    );
+    fc.assert(
+      fc.property(aliasArb, fc.constantFrom("Then", "the train went on to", "they reached"), ({ id, name }, before) => {
+        expect(eighty(`${before} ${name}, at last.`)).toContain(id);
+      }),
+    );
+  });
+
+  it("does not read ship names as places", () => {
+    expect(eighty("The Rangoon left for Hong Kong, and the Carnatic was ready.")).toEqual(["hong-kong"]);
+    expect(eighty("Aboard the Mongolia, the Henrietta, the Tankadere.")).toEqual([]);
+  });
+
+  it("still knows Rangoon as a city in any other book", () => {
+    expect(ids("We sailed from Rangoon.", ANY_BOOK)).toEqual(["geo-yangon"]);
+  });
+});
+
+describe("detectBook", () => {
+  it("recognizes a book from its characters or its places", () => {
+    expect(detectBook("Phileas Fogg turned to Passepartout and said nothing more.")?.book.id).toBe(EIGHTY_DAYS.id);
+    expect(detectBook("Jonathan Harker wrote to Mina Harker from the castle.")?.book.id).toBe(DRACULA.id);
+    expect(
+      detectBook("We left Munich, saw Vienna and Buda-Pesth, then reached Klausenburgh and Bistritz by night.")?.book.id,
+    ).toBe(DRACULA.id);
+  });
+
+  it("stays silent on ordinary text and never throws", () => {
+    expect(detectBook("It was a cold night in London and the rain did not stop.")).toBeUndefined();
+    fc.assert(fc.property(fc.string({ maxLength: 300 }), (t) => void detectBook(t)));
   });
 });

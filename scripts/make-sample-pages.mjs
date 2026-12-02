@@ -1,25 +1,27 @@
-// Renders sample pages of Dracula from the public-domain Project Gutenberg text:
+// Renders sample pages of the prepared books from their public-domain texts:
 //   - public/samples/<id>.jpg: a page photographed on a desk (for "Try a sample page")
-//   - public/samples/dracula-sample-pages.pdf: clean A5 pages to print for a live demo
+//   - public/samples/<book>-sample-pages.pdf: clean A5 pages to print for a live demo
 //   - src/capture/samples.json: page metadata and source text (used by the app and tests)
 //
 // Usage (needs a local Chrome/Chromium):
-//   CHROME_PATH=/path/to/chrome node scripts/make-sample-pages.mjs /tmp/dracula.txt
+//   CHROME_PATH=/path/to/chrome node scripts/make-sample-pages.mjs /tmp/dracula.txt /tmp/eighty.txt
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import puppeteer from "puppeteer-core";
 
 const require = createRequire(import.meta.url);
-const [, , textPath] = process.argv;
+const [, , draculaPath, eightyPath] = process.argv;
 const chrome = process.env.CHROME_PATH;
-if (!textPath || !chrome) {
-  console.error("Usage: CHROME_PATH=<chrome> node scripts/make-sample-pages.mjs <dracula.txt>");
+if (!draculaPath || !eightyPath || !chrome) {
+  console.error("Usage: CHROME_PATH=<chrome> node scripts/make-sample-pages.mjs <dracula.txt> <eighty.txt>");
   process.exit(1);
 }
 
 // Underscores mark italics in Gutenberg plain text; drop them.
-const book = readFileSync(textPath, "utf8").replace(/\r\n/g, "\n").replace(/_/g, "");
+const load = (p) => readFileSync(p, "utf8").replace(/\r\n/g, "\n").replace(/_/g, "");
+const TEXTS = { dracula: load(draculaPath), "eighty-days": load(eightyPath) };
+let book = "";
 
 // Line breaks in the source fall anywhere, so match any whitespace between words.
 const find = (needle, from = 0) => {
@@ -42,7 +44,16 @@ function excerpt(start, end) {
     .trim();
 }
 
-const PAGES = [
+const BOOK_META = {
+  dracula: { title: "Dracula", author: "Bram Stoker", credit: "Public domain · Bram Stoker, 1897" },
+  "eighty-days": {
+    title: "Around the World in Eighty Days",
+    author: "Jules Verne",
+    credit: "Public domain · Jules Verne, 1872 · trans. G. M. Towle, 1873",
+  },
+};
+
+const DRACULA_PAGES = () => [
   {
     id: "dracula-harker",
     chapter: "Chapter I",
@@ -97,6 +108,64 @@ const PAGES = [
   },
 ];
 
+// A table row of the wager's itinerary: label, dotted leader, value.
+const row = (label, value) => ({ row: [label, value] });
+
+const EIGHTY_PAGES = () => [
+  {
+    id: "eighty-wager",
+    chapter: "Chapter III",
+    title: "The Wager at the Reform Club",
+    label: "The wager's itinerary",
+    abridged: true,
+    paragraphs: [
+      excerpt('"That is true, gentlemen," added John Sullivan.', "Here is the estimate made by the Daily Telegraph:"),
+      row("From London to Suez via Mont Cenis and Brindisi, by rail and steamboats", "7 days"),
+      row("From Suez to Bombay, by steamer", "13"),
+      row("From Bombay to Calcutta, by rail", "3"),
+      row("From Calcutta to Hong Kong, by steamer", "13"),
+      row("From Hong Kong to Yokohama (Japan), by steamer", "6"),
+      row("From Yokohama to San Francisco, by steamer", "22"),
+      row("From San Francisco to New York, by rail", "7"),
+      row("From New York to London, by steamer and rail", "9"),
+      row("Total", "80 days"),
+      excerpt('"Yes, in eighty days!" exclaimed Stuart', "railway accidents, and so on."),
+      excerpt('"All included," returned Phileas Fogg', "despite the discussion."),
+    ],
+  },
+  {
+    id: "eighty-railroad",
+    chapter: "Chapter XXVI",
+    title: "The Pacific Railroad",
+    label: "Across America by rail",
+    abridged: true,
+    paragraphs: [
+      excerpt("The Pacific Railroad is, however, really divided", "Five main lines connect Omaha with New York."),
+      excerpt("New York and San Francisco are thus united", "began to colonise."),
+      excerpt("The Pacific Railroad is joined by several branches", "one hundred and twelve feet to the mile."),
+      excerpt("Such was the road to be traversed in seven days", "New York on the 11th for Liverpool."),
+    ],
+  },
+  {
+    id: "eighty-queenstown",
+    chapter: "Chapter XXXIII",
+    title: "The Henrietta Burns Her Own Timbers",
+    label: "Racing home to Liverpool",
+    abridged: true,
+    paragraphs: [
+      excerpt("The railings, fittings, the greater part of the deck", "about to give out altogether!"),
+      excerpt('"Sir," said Captain Speedy', "We are only opposite Queenstown.\""),
+      excerpt('"Ah," said Mr. Fogg, "is that place', 'see the lights Queenstown?"'),
+    ],
+  },
+];
+
+const PAGES = [];
+for (const [bookId, make] of [["dracula", DRACULA_PAGES], ["eighty-days", EIGHTY_PAGES]]) {
+  book = TEXTS[bookId];
+  for (const pg of make()) PAGES.push({ ...pg, bookId });
+}
+
 const fontDir = path.dirname(require.resolve("@fontsource/eb-garamond/package.json"));
 // Embedded as data URLs: pages loaded with setContent cannot read file:// fonts.
 const font = (w, style = "normal") => {
@@ -119,17 +188,29 @@ const css = `
 .title { text-align: center; font-size: 30px; font-style: italic; margin: 10px 0 26px; }
 p { font-size: 30px; line-height: 1.42; text-align: justify; hyphens: none; margin-bottom: 14px; text-indent: 1.6em; }
 p.sign { text-align: right; text-indent: 0; letter-spacing: .12em; }
+.row { display: flex; align-items: baseline; gap: 10px; font-size: 25px; line-height: 1.3; margin: 0 0 6px 1.2em; }
+.row .lead { flex: 1; border-bottom: 2px dotted #7a6a55; transform: translateY(-6px); min-width: 20px; }
+.row.total { margin-top: 10px; font-weight: 600; }
 .foot { margin-top: auto; display: flex; justify-content: space-between; font-size: 16px; color: #6d5b45; padding-top: 18px; }
 `;
 
-const pageHtml = (pg, n, total) => `
+const block = (t) =>
+  typeof t === "object"
+    ? `<div class="row${t.row[0] === "Total" ? " total" : ""}"><span>${t.row[0]}</span><span class="lead"></span><span>${t.row[1]}</span></div>`
+    : `<p${t === "DRACULA." ? ' class="sign"' : ""}>${t}</p>`;
+
+const pageHtml = (pg, n, total) => {
+  const meta = BOOK_META[pg.bookId];
+  return `
 <div class="page">
-  <div class="head"><span>Dracula</span><span>Bram Stoker</span></div>
+  <div class="head"><span>${meta.title}</span><span>${meta.author}</span></div>
   <div class="chapter">${pg.chapter}</div>
   <div class="title">${pg.title}</div>
-  ${pg.paragraphs.map((t) => `<p${t === "DRACULA." ? ' class="sign"' : ""}>${t}</p>`).join("\n")}
-  <div class="foot"><span>${pg.abridged ? "Excerpt, abridged" : "Excerpt"} · Public domain (Project Gutenberg #345)</span><span>${n} / ${total}</span></div>
+  ${pg.paragraphs.map(block).join("\n")}
+  <div class="foot"><span>${pg.abridged ? "Excerpt, abridged" : "Excerpt"} · ${meta.credit}</span><span>${n} / ${total}</span></div>
 </div>`;
+};
+const textOf = (t) => (typeof t === "object" ? `${t.row[0]} ... ${t.row[1]}` : t);
 
 // "Photo" version: the page lies on a dark desk, slightly rotated, with a soft light.
 const photoHtml = (pg, n, total) => `<!doctype html><html><head><style>${css}
@@ -144,10 +225,10 @@ body { background: radial-gradient(ellipse at 40% 30%, #4a3424 0%, #24170f 60%, 
     #efe4cb; }
 </style></head><body>${pageHtml(pg, n, total)}</body></html>`;
 
-const printHtml = `<!doctype html><html><head><style>${css}
+const printHtml = (pages) => `<!doctype html><html><head><style>${css}
 @page { size: A5; margin: 0; }
 .page { width: 148mm; height: 210mm; padding: 14mm 14mm 10mm; page-break-after: always; zoom: 0.62; width: calc(148mm / 0.62); height: calc(210mm / 0.62); }
-</style></head><body>${PAGES.map((pg, i) => pageHtml(pg, i + 1, PAGES.length)).join("\n")}</body></html>`;
+</style></head><body>${pages.map((pg, i) => pageHtml(pg, i + 1, pages.length)).join("\n")}</body></html>`;
 
 mkdirSync("public/samples", { recursive: true });
 const browser = await puppeteer.launch({
@@ -160,8 +241,10 @@ const page = await browser.newPage();
 await page.setViewport({ width: 1200, height: 1600, deviceScaleFactor: 1 });
 
 const meta = [];
-for (const [i, pg] of PAGES.entries()) {
-  await page.setContent(photoHtml(pg, i + 1, PAGES.length), { waitUntil: "load" });
+for (const pg of PAGES) {
+  const ofBook = PAGES.filter((x) => x.bookId === pg.bookId);
+  const i = ofBook.indexOf(pg);
+  await page.setContent(photoHtml(pg, i + 1, ofBook.length), { waitUntil: "load" });
   await page.evaluate(() => document.fonts.ready);
   const fontOk = await page.evaluate(() => document.fonts.check('28px Garamond'));
   if (!fontOk) throw new Error("EB Garamond did not load");
@@ -174,19 +257,23 @@ for (const [i, pg] of PAGES.entries()) {
   await page.screenshot({ path: file, type: "jpeg", quality: 86 });
   meta.push({
     id: pg.id,
+    bookId: pg.bookId,
     label: pg.label,
     chapter: pg.chapter,
     image: `/samples/${pg.id}.jpg`,
     // Everything printed on the page that can contain a place.
-    text: [pg.title, ...pg.paragraphs].join("\n\n"),
+    text: [pg.title, ...pg.paragraphs.map(textOf)].join("\n\n"),
   });
   console.log(`wrote ${file}`);
 }
 
-await page.setContent(printHtml, { waitUntil: "load" });
-await page.evaluate(() => document.fonts.ready);
-await page.pdf({ path: "public/samples/dracula-sample-pages.pdf", format: "A5", printBackground: true });
-console.log("wrote public/samples/dracula-sample-pages.pdf");
+for (const bookId of Object.keys(BOOK_META)) {
+  const file = `public/samples/${bookId}-sample-pages.pdf`;
+  await page.setContent(printHtml(PAGES.filter((x) => x.bookId === bookId)), { waitUntil: "load" });
+  await page.evaluate(() => document.fonts.ready);
+  await page.pdf({ path: file, format: "A5", printBackground: true });
+  console.log(`wrote ${file}`);
+}
 
 writeFileSync("src/capture/samples.json", JSON.stringify(meta, null, 2) + "\n");
 console.log("wrote src/capture/samples.json");

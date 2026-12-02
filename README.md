@@ -1,36 +1,45 @@
 # Haunted Atlas
 
-> Point your camera at a printed page. The places in it come alive on a map.
+> Point your camera at a printed page, or open a whole book. The places in it come alive on a globe.
 
 **Kiroween 2026 · Category: Frankenstein** · Built with [Kiro](https://kiro.dev) · [MIT](LICENSE)
 
 **Live demo:** _add the Vercel URL here_ · **Demo video:** _add the YouTube URL here_
 
-Haunted Atlas keeps the paper book and gives it what a screen does well. You open the app, aim
-your phone at a page, and it reads the page, finds the real places in it, flies a night-time map
-to each one while a voice reads the sentence, and sews a red thread from the word on the page to
-its place on the map. Page after page, the journeys of the book are stitched across the map.
+Haunted Atlas keeps the book and gives it what a screen does well. Aim your phone at a page, or
+open a PDF of the whole novel: the app reads it, finds the real places in it, sails a night-time
+globe to each one while a voice reads the sentence, and sews a red thread from the word on the page
+to its place on the map. The journeys of the book are stitched around the world.
 
 It is a chimera of parts that were never meant to meet: **paper**, an **OCR engine compiled to
-WebAssembly**, a **map of the world drawn from public-domain data**, and a **synthetic voice**.
-All of it runs in the browser. Nothing you scan leaves your device.
+WebAssembly**, a **PDF engine**, a **3D globe drawn from public-domain data**, and a **synthetic
+voice**. All of it runs in the browser. Nothing you scan or open leaves your device.
 
 ## Features
 
-- **Camera, photo or sample page.** Live camera with a page guide, photo upload, or four bundled
-  sample pages of *Dracula* (plus a printable PDF of them for a live demo).
-- **In-browser OCR** (Tesseract.js, LSTM, English). About 1.5 s per page on a laptop after the
-  first load. No CDN: every OCR file is served by the app.
-- **A prepared book: *Dracula*.** 39 places checked against the Project Gutenberg text, with the
-  novel's spellings (Buda-Pesth, Klausenburgh, Gibralter), the chapter of the first mention, the
-  first quote, and flags for fictional or approximate places. Fuzzy matching survives OCR typos.
+- **Camera, photo, PDF or sample.** Live camera with a page guide, photo upload, a PDF of any size,
+  sample pages of both books, printable sample PDFs, and the complete novels as PDFs.
+- **Whole books.** A PDF is read page by page: from its own text when it has one (367 pages of
+  *Dracula* in a few seconds), and with OCR when a page is a scan. Places light up on the globe as
+  the pages are read; you can stop at any page and explore.
+- **Two prepared books.**
+  - *Dracula* (Stoker, 1897): 39 places, 3 journeys.
+  - *Around the World in Eighty Days* (Verne, 1872; Towle translation, 1873): 58 places, the
+    wager's itinerary and Fogg's real route around the world.
+  Every place is checked against the source text, with the novel's spellings (Buda-Pesth, Gibralter,
+  Bombay, Calcutta), the chapter of the first mention, a quote, and flags for fictional or
+  approximate places. Ship names (the Rangoon, the Mongolia) are never read as places.
+- **It recognizes the book.** Open *Eighty Days* while "Any book" is selected and the app notices,
+  and switches to that book's atlas.
 - **Any other book.** 235 major world cities from Natural Earth, matched by exact name.
-- **Guided journey.** The map flies to each place in reading order, a thread links the word to
-  the place, the place card shows the book's own words, and the voice reads the sentence.
-- **The book's journeys.** Harker's trip east, the voyage of the *Demeter* and the final chase are
-  drawn as stitched routes as you find their stops. "Reveal the whole book" shows all of them.
-- **Built for real use.** Works on phones and desktops, keyboard and screen-reader friendly,
-  respects reduced motion, and explains every failure (no camera, blurry photo, no places).
+- **A 3D night globe.** It flattens into a map as you zoom in, routes take the short way round (the
+  Pacific crossing goes east), and places on the far side are hidden.
+- **Guided journeys.** For a page, or for the whole book: one stop per place at its first mention,
+  turning to that page, stitching the word to the globe and reading the sentence aloud.
+- **Book navigation.** Pager, arrow keys, "next page with places", a spine that shows every page,
+  and the index of places with their pages.
+- **Built for real use.** Phones and desktops, keyboard and screen readers, reduced motion, and clear
+  messages for every failure (no camera, blurry photo, damaged PDF, no places).
 
 ## Run it
 
@@ -46,56 +55,54 @@ npm run build        # static site in ./out
 
 ```bash
 npm run check             # lint + typecheck + unit and property-based tests
-npm run test:ocr          # real OCR on the 4 sample pages, end to end
-npm run check:submission  # hackathon requirements (license, .kiro, credits, no CDNs)
+npm run test:ocr          # end to end: real OCR on 7 photographed pages, and the 2 whole novels as PDFs
+npm run check:submission  # hackathon requirements (license, .kiro, specs, credits, no CDNs)
 ```
-
-`npm run test:ocr` reads the sample page images with the real OCR engine and checks that it finds
-exactly the places found in the source text of each page.
 
 ## Deploy
 
 The app is a static site (`output: "export"`). On Vercel, import the repository and keep the
-defaults (framework: Next.js). The build copies the OCR and map workers into `public/` first.
+defaults (framework: Next.js). The build copies the OCR, PDF and map workers into `public/` first.
 No environment variables, keys or servers are needed.
 
 ## How it is built
 
 ```
-camera / photo / sample ──▶ src/capture ──▶ cleaned text ──▶ src/places ──▶ matches
-                            (prep + OCR)                     (fuzzy + gazetteer)
-                                                                  │
-            src/journey (tour, routes) ◀──────────────────────────┘
-                  │
-     ┌────────────┼──────────────┐
-src/map       src/narration    src/ui (page panel, place card, stitch overlay)
+camera / photo ──▶ OCR ─────────────┐
+PDF ──▶ text layer (or OCR per scan) ┴─▶ cleaned text per page ──▶ src/places ──▶ matches
+                                                                   (fuzzy, 2 books, gazetteer,
+                                                                    book recognition)
+              src/journey (page and book tours, index, routes) ◀────────┘
+                     │
+        ┌────────────┼──────────────┐
+   src/map (globe) src/narration  src/ui (page panel, book navigator, stitch overlay)
 ```
 
 | Path | What it is |
 |---|---|
 | `src/contracts` | Shared types and contract tests. Modules only talk through these. |
-| `src/capture` | Camera, image preparation, OCR, text cleaning, sample pages |
-| `src/places` | *Dracula* places and journeys, fuzzy matcher, world gazetteer |
-| `src/map` | MapLibre map, night style, markers, label decluttering, routes |
-| `src/journey` | Tour steps, sentences, routes (pure functions) |
+| `src/capture` | Camera, image preparation, OCR, PDF reading, sample pages |
+| `src/places` | Prepared books (places, journeys), fuzzy matcher, gazetteer, book recognition |
+| `src/map` | MapLibre globe, night style, markers, occlusion, label decluttering, routes |
+| `src/journey` | Page and book tours, place index, routes (pure functions) |
 | `src/narration` | Web Speech narrator |
-| `src/ui` | Components and the stitch overlay |
+| `src/ui` | Components, book navigator and the stitch overlay |
 | `src/app` | The app state machine and layout |
-| `scripts/` | Data builders (book analysis, gazetteer, basemap, sample pages) and checks |
-| `.kiro/` | Steering, specs, hooks and a custom agent |
+| `scripts/` | Data builders (book analysis, gazetteer, basemap, sample pages, whole-book PDFs) and checks |
+| `.kiro/` | Specs, steering, hooks and a custom agent |
 | `docs/` | Concept, team, credits, Kiro usage log, submission draft |
 
 ### Regenerating data
 
-All generated data is committed. To rebuild it, see the header of each script:
-`analyze-book.mjs` (needs the Gutenberg text), `build-gazetteer.mjs` and `build-basemap.mjs`
-(need Natural Earth GeoJSON), `make-sample-pages.mjs` (needs a local Chrome).
+All generated data is committed. See the header of each script for its inputs:
+`analyze-book.mjs <book> <text>`, `build-gazetteer.mjs`, `build-basemap.mjs`,
+`make-sample-pages.mjs` and `make-book-pdf.mjs` (both need a local Chrome).
 
 ## How Kiro was used
 
-Specs, steering, hooks and a custom agent are in [`.kiro/`](.kiro). An honest, dated log of what
-worked and what did not is in [docs/kiro-log.md](docs/kiro-log.md).
+Four specs, steering, hooks and a custom agent are in [`.kiro/`](.kiro). An honest, dated log of
+what worked and what did not is in [docs/kiro-log.md](docs/kiro-log.md).
 
 ## License and credits
 
-Code: [MIT](LICENSE). Data, fonts and libraries: see [docs/CREDITS.md](docs/CREDITS.md).
+Code: [MIT](LICENSE). Books, data, fonts and libraries: see [docs/CREDITS.md](docs/CREDITS.md).

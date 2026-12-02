@@ -25,6 +25,9 @@ export function createMockMapController(): MockMapController {
     fitTo(places) {
       calls.push(`fitTo:${places.length}`);
     },
+    showView(view) {
+      calls.push(`showView:${view.center.join(",")}@${view.zoom}`);
+    },
     project() {
       return { x: 0, y: 0 };
     },

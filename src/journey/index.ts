@@ -1,6 +1,20 @@
 import type { Journey, Place, PlaceMatch } from "@/contracts";
 
+/** One page of a reading (a photo is a reading of one page; a PDF has many). */
+export interface PageRead {
+  /** 1-based page number as printed in the PDF viewer. */
+  number: number;
+  text: string;
+  matches: PlaceMatch[];
+  /** 0 to 1. 1 for text taken from the PDF's own text layer. */
+  confidence: number;
+  /** How the text was obtained. */
+  method: "text" | "ocr";
+}
+
 export interface TourStep {
+  /** Index of the page (in the reading) where this step happens. */
+  pageIndex: number;
   place: Place;
   /** Index of the match in the page's match list (used to find the highlighted word). */
   matchIndex: number;
@@ -41,13 +55,14 @@ export function sentenceAround(text: string, start: number, end: number): { star
 }
 
 /** One step per place, in reading order, at its first mention on the page. */
-export function buildTour(text: string, matches: PlaceMatch[]): TourStep[] {
+export function buildTour(text: string, matches: PlaceMatch[], pageIndex = 0): TourStep[] {
   const seen = new Set<string>();
   const steps: TourStep[] = [];
   matches.forEach((m, matchIndex) => {
     if (seen.has(m.place.id)) return;
     seen.add(m.place.id);
     steps.push({
+      pageIndex,
       place: m.place,
       matchIndex,
       matchedText: m.matchedText,
@@ -57,6 +72,57 @@ export function buildTour(text: string, matches: PlaceMatch[]): TourStep[] {
     });
   });
   return steps;
+}
+
+/** One step per place across a whole book, at its first mention, in page order. */
+export function buildBookTour(pages: PageRead[]): TourStep[] {
+  const seen = new Set<string>();
+  const steps: TourStep[] = [];
+  pages.forEach((page, pageIndex) => {
+    for (const step of buildTour(page.text, page.matches, pageIndex)) {
+      if (seen.has(step.place.id)) continue;
+      seen.add(step.place.id);
+      steps.push(step);
+    }
+  });
+  return steps;
+}
+
+export interface PlaceInBook {
+  place: Place;
+  /** Page indexes (into the reading) that mention the place, in order, without repeats. */
+  pageIndexes: number[];
+  mentions: number;
+}
+
+/** Every place of a reading with the pages that mention it, in order of first mention. */
+export function indexPlaces(pages: PageRead[]): PlaceInBook[] {
+  const byId = new Map<string, PlaceInBook>();
+  pages.forEach((page, pageIndex) => {
+    for (const m of page.matches) {
+      let entry = byId.get(m.place.id);
+      if (!entry) {
+        entry = { place: m.place, pageIndexes: [], mentions: 0 };
+        byId.set(m.place.id, entry);
+      }
+      entry.mentions++;
+      if (entry.pageIndexes.at(-1) !== pageIndex) entry.pageIndexes.push(pageIndex);
+    }
+  });
+  return [...byId.values()];
+}
+
+/** Compact page list for display: [1,2,3,7,9,10] -> "1-3, 7, 9-10". Uses printed page numbers. */
+export function pageRanges(numbers: number[], limit = 6): string {
+  const sorted = [...new Set(numbers)].sort((a, b) => a - b);
+  const ranges: string[] = [];
+  for (let i = 0; i < sorted.length; i++) {
+    let j = i;
+    while (j + 1 < sorted.length && sorted[j + 1] === sorted[j] + 1) j++;
+    ranges.push(i === j ? `${sorted[i]}` : `${sorted[i]}-${sorted[j]}`);
+    i = j;
+  }
+  return ranges.length > limit ? `${ranges.slice(0, limit).join(", ")}…` : ranges.join(", ");
 }
 
 /** For each journey, the found stops in travel order. Only routes with 2+ stops. */

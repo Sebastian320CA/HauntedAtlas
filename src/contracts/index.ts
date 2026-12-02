@@ -95,10 +95,13 @@ export interface PlaceMatch {
   end: number;
 }
 
+/** An image to read: a file or photo, or a canvas (for example a rendered PDF page). */
+export type ImageSource = Blob | HTMLCanvasElement;
+
 /** Owner: capture module. Turns an image into text. */
 export interface CaptureService {
   recognize(
-    image: Blob,
+    image: ImageSource,
     source: OcrResult["source"],
     onProgress?: (p: OcrProgress) => void,
   ): Promise<OcrResult>;
@@ -133,6 +136,8 @@ export interface MapController {
   /** Each route is an ordered list of places drawn as one line. */
   showRoutes(routes: Place[][]): void;
   fitTo(places: Place[]): void;
+  /** Moves to a fixed view, e.g. the view that frames a whole book. */
+  showView(view: { center: [number, number]; zoom: number }): void;
   project(location: LatLng): ScreenPoint | null;
   /** Called whenever the view moves. Returns an unsubscribe function. */
   onViewChange(listener: () => void): () => void;

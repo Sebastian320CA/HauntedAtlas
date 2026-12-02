@@ -2,6 +2,7 @@ import type { Place, PlaceFinder, PlaceMatch } from "@/contracts";
 import { BOOKS, type Book } from "./books";
 import gazetteerData from "./gazetteer.json";
 import { createMatcher, resolveOverlaps } from "./matcher";
+import { normalize } from "./normalize";
 
 /** Book id for "any other book": only world cities are matched. */
 export const ANY_BOOK = "any";
@@ -28,33 +29,71 @@ export const GAZETTEER: Place[] = (gazetteerData as GazetteerEntry[]).map((g) =>
 /**
  * The real PlaceFinder.
  * - Prepared books: curated places (fuzzy, old spellings) plus world cities that
- *   do not overlap them.
+ *   do not overlap them. The book's ignore list applies to both.
  * - "any": world cities only, exact and capitalized.
  * - Unknown book ids: nothing.
  */
-export function createPlaceFinder(
-  books: Book[] = BOOKS,
-  gazetteer: Place[] = GAZETTEER,
-): PlaceFinder {
-  const world = createMatcher(gazetteer, { fuzzy: false, requireCapital: true });
-  const curated = new Map(
+export function createPlaceFinder(books: Book[] = BOOKS, gazetteer: Place[] = GAZETTEER): PlaceFinder {
+  const anyWorld = createMatcher(gazetteer, { fuzzy: false, requireCapital: true });
+  const matchers = new Map(
     books.map((book) => [
       book.id,
-      createMatcher(book.places, { fuzzy: true, requireCapital: false, ignore: book.ignore }),
+      {
+        curated: createMatcher(book.places, { fuzzy: true, requireCapital: false, ignore: book.ignore }),
+        world: createMatcher(gazetteer, { fuzzy: false, requireCapital: true, ignore: book.ignore }),
+      },
     ]),
   );
 
   return {
     findPlaces(text: string, bookId: string): PlaceMatch[] {
       if (typeof text !== "string" || !text) return [];
-      if (bookId === ANY_BOOK) return world(text);
-      const matchBook = curated.get(bookId);
-      if (!matchBook) return [];
-      const fromBook = matchBook(text);
-      const fromWorld = world(text).filter(
-        (w) => !fromBook.some((b) => w.start < b.end && b.start < w.end),
-      );
+      if (bookId === ANY_BOOK) return anyWorld(text);
+      const m = matchers.get(bookId);
+      if (!m) return [];
+      const fromBook = m.curated(text);
+      const fromWorld = m.world(text).filter((w) => !fromBook.some((b) => w.start < b.end && b.start < w.end));
       return resolveOverlaps([...fromBook, ...fromWorld]);
     },
   };
+}
+
+export interface BookGuess {
+  book: Book;
+  /** Distinct curated places of the book found exactly in the text. */
+  places: number;
+  /** Signature words (title, characters) found in the text. */
+  signatures: number;
+}
+
+/**
+ * Recognizes a prepared book from its text: its title and characters, or enough
+ * of its own places. Returns the best guess, or undefined when nothing is clear.
+ */
+const exactMatchers = new WeakMap<Book, ReturnType<typeof createMatcher>>();
+const exactMatcherFor = (book: Book) => {
+  let m = exactMatchers.get(book);
+  if (!m) {
+    m = createMatcher(book.places, { fuzzy: false, requireCapital: true, ignore: book.ignore });
+    exactMatchers.set(book, m);
+  }
+  return m;
+};
+
+export function detectBook(text: string, books: Book[] = BOOKS): BookGuess | undefined {
+  if (typeof text !== "string" || text.length < 40) return undefined;
+  const norm = ` ${normalize(text)} `;
+  let best: BookGuess | undefined;
+  let bestScore = 0;
+  for (const book of books) {
+    const signatures = book.signature.filter((w) => norm.includes(` ${normalize(w)} `)).length;
+    const places = new Set(exactMatcherFor(book)(text).map((m) => m.place.id)).size;
+    const score = signatures * 3 + places;
+    const confident = signatures >= 2 || (signatures >= 1 && places >= 2) || places >= 5;
+    if (confident && score > bestScore) {
+      best = { book, places, signatures };
+      bestScore = score;
+    }
+  }
+  return best;
 }

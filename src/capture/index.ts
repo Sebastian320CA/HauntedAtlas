@@ -10,3 +10,4 @@ export {
   stopCamera,
   type CameraProblem,
 } from "./camera";
+export { openPdf, isPdf, joinTextItems, MIN_TEXT_LAYER_CHARS, PDF_ASSET_BASE, type OpenedPdf, type PdfPage, type PdfProgress } from "./pdf";
