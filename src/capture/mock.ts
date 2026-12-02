@@ -6,7 +6,7 @@ export function createMockCaptureService(
 ): CaptureService {
   return {
     async recognize(_image, source: OcrResult["source"], onProgress) {
-      onProgress?.({ stage: "Reading the page", progress: 1 });
+      onProgress?.({ stage: "read", progress: 1 });
       return { text, confidence: 0.9, source };
     },
     warmUp() {},

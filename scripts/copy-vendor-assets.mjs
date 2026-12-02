@@ -39,19 +39,21 @@ for (const [from, to] of files) {
   copyFileSync(from, to);
   copied++;
 }
-// The language model is stored uncompressed: hosts then compress the transfer
-// themselves, and nothing can gunzip it twice (see src/capture/ocr.ts, gzip: false).
-const model = path.join(pkgDir("@tesseract.js-data/eng"), "4.0.0_best_int/eng.traineddata.gz");
-const modelOut = path.join(ocr, "eng.traineddata");
-if (!existsSync(model)) {
-  console.error(`Missing OCR asset: ${model}. Run npm install.`);
-  process.exit(1);
+// The language models (English, Spanish) are stored uncompressed: hosts then compress the
+// transfer themselves, and nothing can gunzip them twice (see src/capture/ocr.ts, gzip: false).
+for (const lang of ["eng", "spa"]) {
+  const model = path.join(pkgDir(`@tesseract.js-data/${lang}`), `4.0.0_best_int/${lang}.traineddata.gz`);
+  const modelOut = path.join(ocr, `${lang}.traineddata`);
+  if (!existsSync(model)) {
+    console.error(`Missing OCR asset: ${model}. Run npm install.`);
+    process.exit(1);
+  }
+  if (!existsSync(modelOut)) {
+    writeFileSync(modelOut, gunzipSync(readFileSync(model)));
+    copied++;
+  }
+  rmSync(path.join(ocr, `${lang}.traineddata.gz`), { force: true });
 }
-if (!existsSync(modelOut)) {
-  writeFileSync(modelOut, gunzipSync(readFileSync(model)));
-  copied++;
-}
-rmSync(path.join(ocr, "eng.traineddata.gz"), { force: true });
 
 // pdf.js data folders (loaded on demand: fonts for non-embedded fonts, CMaps for
 // CJK text, wasm decoders for JPEG 2000 and JBIG2 scans).
@@ -63,4 +65,4 @@ for (const dir of ["standard_fonts", "cmaps", "wasm"]) {
   }
 }
 
-console.log(`Vendor assets ready in public/ocr, public/maplibre and public/pdf (${copied} copied, ${files.length + 4 - copied} up to date).`);
+console.log(`Vendor assets ready in public/ocr, public/maplibre and public/pdf (${copied} copied, ${files.length + 5 - copied} up to date).`);

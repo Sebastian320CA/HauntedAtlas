@@ -12,6 +12,8 @@ import {
   EIGHTY_DAYS,
   editDistance,
   GAZETTEER,
+  MAJOR_CITIES,
+  MARIA,
   MOCK_BOOK_ID,
   MOCK_PLACES,
   normalize,
@@ -27,6 +29,7 @@ placeFinderContract("mock", () => createMockPlaceFinder(), MOCK_BOOK_ID);
 placeFinderContract("real / Dracula", () => createPlaceFinder(), DRACULA.id);
 placeFinderContract("real / any book", () => createPlaceFinder(), ANY_BOOK);
 placeFinderContract("real / Eighty Days", () => createPlaceFinder(), EIGHTY_DAYS.id);
+placeFinderContract("real / María", () => createPlaceFinder(), MARIA.id);
 
 describe("normalize and tokenize", () => {
   it("removes accents, hyphens and apostrophes", () => {
@@ -254,5 +257,86 @@ describe("detectBook", () => {
   it("stays silent on ordinary text and never throws", () => {
     expect(detectBook("It was a cold night in London and the rain did not stop.")).toBeUndefined();
     fc.assert(fc.property(fc.string({ maxLength: 300 }), (t) => void detectBook(t)));
+  });
+});
+
+describe("María (Spanish)", () => {
+  const maria = (text: string) => ids(text, MARIA.id);
+
+  it("reads the first page of Chapter I", () => {
+    const text =
+      "Era yo niño aún cuando me alejaron de la casa paterna para que diera principio a mis estudios en el colegio del doctor Lorenzo María Lleras, establecido en Bogotá hacía pocos años. El rumor del Sabaletas, cuyas vegas quedaban a nuestra derecha, se aminoraba por instantes.";
+    expect(maria(text)).toEqual(["bogota", "sabaletas"]);
+  });
+
+  it("follows the return home (Chapter LVI)", () => {
+    expect(
+      maria("La Emilia López, a bordo de la cual venía yo de Panamá, fondeó en la bahía de Buenaventura. Diecisiete meses antes, impulsado por las corrientes tumultuosas del Dagua..."),
+    ).toEqual(["panama", "buenaventura", "dagua"]);
+  });
+
+  it("survives OCR damage on accented names", () => {
+    expect(maria("llegamos a Buenaventnra al anochecer")).toEqual(["buenaventura"]);
+    expect(maria("las montañas de Mulalo")).toEqual(["mulalo"]);
+    expect(maria("BOGOTA")).toEqual(["bogota"]);
+  });
+
+  it("does not read the creek 'la Honda' as the town of Honda", () => {
+    expect(maria("Juan Ángel queda apostado dentro de la quebrada de la Honda con dos perros.")).toEqual([]);
+  });
+
+  it("finds every name and alias in random Spanish filler", () => {
+    const aliasArb = fc.constantFrom(...MARIA.places.flatMap((p) => [p.name, ...p.aliases].map((name) => ({ id: p.id, name }))));
+    fc.assert(
+      fc.property(aliasArb, fc.constantFrom("Llegamos a", "y luego", "desde el"), ({ id, name }, before) => {
+        expect(maria(`${before} ${name}, al fin.`)).toContain(id);
+      }),
+    );
+  });
+
+  it("is recognized from its characters", () => {
+    expect(detectBook("Efraín volvió a la casa y Braulio lo esperaba con Tránsito en la puerta.")?.book.id).toBe(MARIA.id);
+  });
+});
+
+describe("any book, in English or Spanish", () => {
+  it("finds Colombian cities and Spanish names of world cities", () => {
+    expect(ids("Salimos de Bogotá hacia Medellín y luego a Cartagena; después volamos a Londres y a Nueva York.", ANY_BOOK)).toEqual([
+      "geo-bogota",
+      "geo-medellin-col",
+      "geo-cartagena-col",
+      "geo-london",
+      "geo-new-york",
+    ]);
+  });
+
+  it("finds countries in either language", () => {
+    expect(ids("He travelled from Colombia to Germany, and she from Japón a Alemania.", ANY_BOOK)).toEqual([
+      "country-colombia",
+      "country-germany",
+      "country-japan",
+      "country-germany",
+    ]);
+  });
+
+  it("ignores names that are common words or first names", () => {
+    expect(ids("Soledad y Florencia hablaron con Victoria. Reading the letter, Nice to meet you.", ANY_BOOK)).toEqual([]);
+  });
+
+  it("keeps prepared books on their own places plus major cities only", () => {
+    expect(ids("We reached Germany and then Medellín.")).toEqual([]);
+  });
+});
+
+describe("gazetteer data", () => {
+  it("has unique ids, valid coordinates and Colombian coverage", () => {
+    const seen = new Set<string>();
+    for (const p of GAZETTEER) {
+      expect(seen.has(p.id), p.id).toBe(false);
+      seen.add(p.id);
+      expect(isValidLatLng(p.location), p.id).toBe(true);
+    }
+    expect(MAJOR_CITIES.length).toBeGreaterThan(200);
+    expect(GAZETTEER.filter((p) => p.note?.endsWith("Colombia")).length).toBeGreaterThan(50);
   });
 });

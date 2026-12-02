@@ -4,17 +4,17 @@
 // license and trademark are removed, as the Gutenberg license allows.
 //
 // Usage (needs a local Chrome/Chromium):
-//   CHROME_PATH=/path/to/chrome node scripts/make-book-pdf.mjs /tmp/dracula.txt /tmp/eighty.txt
+//   CHROME_PATH=/path/to/chrome node scripts/make-book-pdf.mjs /tmp/dracula.txt /tmp/eighty.txt /tmp/maria.txt
 import { mkdirSync, readFileSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import puppeteer from "puppeteer-core";
 
 const require = createRequire(import.meta.url);
-const [, , draculaPath, eightyPath] = process.argv;
+const [, , draculaPath, eightyPath, mariaPath] = process.argv;
 const chrome = process.env.CHROME_PATH;
-if (!draculaPath || !eightyPath || !chrome) {
-  console.error("Usage: CHROME_PATH=<chrome> node scripts/make-book-pdf.mjs <dracula.txt> <eighty.txt>");
+if (!draculaPath || !eightyPath || !mariaPath || !chrome) {
+  console.error("Usage: CHROME_PATH=<chrome> node scripts/make-book-pdf.mjs <dracula.txt> <eighty.txt> <maria.txt>");
   process.exit(1);
 }
 
@@ -26,6 +26,16 @@ const BOOKS = [
     title: "Around the World in Eighty Days",
     author: "Jules Verne",
     line: "First published 1872 · English translation by George Makepeace Towle, 1873",
+  },
+  {
+    id: "maria",
+    file: mariaPath,
+    title: "María",
+    author: "Jorge Isaacs",
+    line: "Primera edición, 1867 · Texto de Wikisource en español",
+    lang: "es",
+    chapterWord: "Capítulo",
+    note: "Texto de dominio público, compuesto para Haunted Atlas.",
   },
 ];
 
@@ -48,7 +58,7 @@ const isTitle = (p) => p.length < 160 && p === p.toUpperCase() && /[A-Z]/.test(p
 function chapters(raw) {
   let body = raw.replace(/\r\n/g, "\n");
   body = body.slice(body.indexOf("*** START OF"), body.indexOf("*** END OF"));
-  const heads = [...body.matchAll(/^chapter ([ivxl]+)\s*$/gim)];
+  const heads = [...body.matchAll(/^(?:chapter|capítulo) ([ivxlc]+)\s*$/gimu)];
   const firstStory = heads.findLastIndex((m) => m[1].toLowerCase() === "i");
   const story = heads.slice(firstStory);
   return story.map((m, i) => {
@@ -89,12 +99,12 @@ p { margin: 0; text-align: justify; text-indent: 1.4em; orphans: 2; widows: 2; }
 h3 + p { text-indent: 0; }
 `;
 
-const html = (book, chs) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${esc(book.title)}</title><style>${css}</style></head><body>
+const html = (book, chs) => `<!doctype html><html lang="${book.lang ?? "en"}"><head><meta charset="utf-8"><title>${esc(book.title)}</title><style>${css}</style></head><body>
 <section class="cover"><h1>${esc(book.title)}</h1><div class="author">${esc(book.author)}</div>
-<div class="line">${esc(book.line)}</div><div class="note">Public-domain text, typeset for Haunted Atlas.</div></section>
+<div class="line">${esc(book.line)}</div><div class="note">${esc(book.note ?? "Public-domain text, typeset for Haunted Atlas.")}</div></section>
 ${chs
   .map(
-    (c) => `<section class="chapter"><h2>Chapter ${c.number}</h2>${c.title ? `<h3>${esc(titleCase(c.title))}</h3>` : ""}
+    (c) => `<section class="chapter"><h2>${book.chapterWord ?? "Chapter"} ${c.number}</h2>${c.title ? `<h3>${esc(titleCase(c.title))}</h3>` : ""}
 ${c.paragraphs.map((p) => `<p>${esc(p)}</p>`).join("\n")}</section>`,
   )
   .join("\n")}

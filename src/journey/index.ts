@@ -32,9 +32,9 @@ const isBoundary = (text: string, i: number) => {
   const next = text[i + 1];
   if (next !== undefined && !/[\s"'”’)]/.test(next)) return false;
   if (ch !== ".") return true;
-  // "P. M.", "Mr.", "St." are not the end of a sentence.
+  // "P. M.", "Mr.", "St.", "Sr." are not the end of a sentence.
   const word = text.slice(Math.max(0, i - 4), i).split(/\s/).pop() ?? "";
-  return !/^(Mr|Mrs|Dr|St|Mem|[A-Z])$/.test(word.replace(/[^A-Za-z]/g, ""));
+  return !/^(Mr|Mrs|Dr|St|Mem|Sr|Sra|Srta|Dn|Ud|[A-Z])$/.test(word.replace(/[^A-Za-z]/g, ""));
 };
 
 /** The sentence around text[start, end), trimmed. Always contains the range. */
@@ -144,6 +144,27 @@ export function speakable(sentence: string): string {
     .replace(/\s+/g, " ")
     .replace(/^[,\s]+/, "")
     .trim();
+}
+
+const SPANISH_WORDS = new Set(
+  "de la que el en y los se del las un por con no una su para es al lo como más pero sus le ya o este sí porque esta entre cuando muy sin sobre también me hasta hay donde quien desde todo nos durante todos uno les ni contra otros ese eso ante ellos e esto mí antes algunos qué unos yo otro otras otra él tanto esa estos mucho quienes nada muchos cual poco ella estar estas algunas algo nosotros mi mis tú te ti tu tus ellas nosotras vosotros vosotras os mío mía míos mías tuyo tuya suyo suya nuestro nuestra vuestro vuestra había era fue".split(" "),
+);
+const ENGLISH_WORDS = new Set(
+  "the of and to in a is that for it as was with be by on not he i this are or his from at which but have an they you were her she all there would their we him been has when who will more no if out so said what up its about into than them can only other new some could time these two may then do first any my now such like our over man me even most made after also did many before must through back years where much your way well down should because each just those people mr how too little state good very make world still own see men work long get here between both life being under never day same another know while last might us great old year off come since against go came right used take three".split(" "),
+);
+
+/** "es" or "en" for a piece of text, from its most common little words. Pure. */
+export function guessLanguage(text: string): "es" | "en" {
+  let es = 0;
+  let en = 0;
+  const words = text.toLowerCase().match(/\p{L}+/gu) ?? [];
+  for (const w of words.slice(0, 4000)) {
+    if (SPANISH_WORDS.has(w)) es++;
+    if (ENGLISH_WORDS.has(w)) en++;
+  }
+  // Accented letters and ñ, ¿, ¡ are strong signs of Spanish.
+  es += (text.match(/[áéíóúñ¿¡]/gi)?.length ?? 0) * 0.5;
+  return es > en ? "es" : "en";
 }
 
 /** How long to pause on a step when there is no voice: about 3.6 words per second. */

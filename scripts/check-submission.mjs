@@ -66,7 +66,7 @@ for (const f of scan("src")) {
 
 // 6. Credits mention the main third-party sources.
 const credits = read("docs/CREDITS.md");
-for (const name of ["Natural Earth", "Project Gutenberg", "Tesseract.js", "MapLibre", "pdf.js", "IM Fell", "EB Garamond", "Eighty Days"]) {
+for (const name of ["Natural Earth", "Project Gutenberg", "Tesseract.js", "MapLibre", "pdf.js", "IM Fell", "EB Garamond", "Eighty Days", "María", "Wikisource"]) {
   if (!credits.includes(name)) fail(`docs/CREDITS.md does not credit ${name}.`);
 }
 

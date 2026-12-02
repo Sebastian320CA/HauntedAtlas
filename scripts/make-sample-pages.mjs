@@ -4,23 +4,23 @@
 //   - src/capture/samples.json: page metadata and source text (used by the app and tests)
 //
 // Usage (needs a local Chrome/Chromium):
-//   CHROME_PATH=/path/to/chrome node scripts/make-sample-pages.mjs /tmp/dracula.txt /tmp/eighty.txt
+//   CHROME_PATH=/path/to/chrome node scripts/make-sample-pages.mjs /tmp/dracula.txt /tmp/eighty.txt /tmp/maria.txt
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import puppeteer from "puppeteer-core";
 
 const require = createRequire(import.meta.url);
-const [, , draculaPath, eightyPath] = process.argv;
+const [, , draculaPath, eightyPath, mariaPath] = process.argv;
 const chrome = process.env.CHROME_PATH;
-if (!draculaPath || !eightyPath || !chrome) {
-  console.error("Usage: CHROME_PATH=<chrome> node scripts/make-sample-pages.mjs <dracula.txt> <eighty.txt>");
+if (!draculaPath || !eightyPath || !mariaPath || !chrome) {
+  console.error("Usage: CHROME_PATH=<chrome> node scripts/make-sample-pages.mjs <dracula.txt> <eighty.txt> <maria.txt>");
   process.exit(1);
 }
 
 // Underscores mark italics in Gutenberg plain text; drop them.
 const load = (p) => readFileSync(p, "utf8").replace(/\r\n/g, "\n").replace(/_/g, "");
-const TEXTS = { dracula: load(draculaPath), "eighty-days": load(eightyPath) };
+const TEXTS = { dracula: load(draculaPath), "eighty-days": load(eightyPath), maria: load(mariaPath) };
 let book = "";
 
 // Line breaks in the source fall anywhere, so match any whitespace between words.
@@ -51,6 +51,7 @@ const BOOK_META = {
     author: "Jules Verne",
     credit: "Public domain · Jules Verne, 1872 · trans. G. M. Towle, 1873",
   },
+  maria: { title: "María", author: "Jorge Isaacs", credit: "Dominio público · Jorge Isaacs, 1867 · Wikisource", lang: "es" },
 };
 
 const DRACULA_PAGES = () => [
@@ -160,8 +161,57 @@ const EIGHTY_PAGES = () => [
   },
 ];
 
+const MARIA_PAGES = () => [
+  {
+    id: "maria-home",
+    chapter: "Capítulo I",
+    title: "La casa paterna",
+    label: "Efraín leaves home",
+    abridged: true,
+    paragraphs: [
+      excerpt("Era yo niño aún cuando me alejaron", "famoso en toda la República por aquel tiempo."),
+      excerpt("A la mañana siguiente mi padre desató", "primera sensación de dolor."),
+      excerpt("Pocos momentos después seguí a mi padre", "las ventanas del aposento de mi madre."),
+    ],
+  },
+  {
+    id: "maria-jamaica",
+    chapter: "Capítulo VII",
+    title: "Ester, la hija de Salomón",
+    label: "María's childhood in Jamaica",
+    abridged: true,
+    paragraphs: [
+      excerpt("Cuando hizo mi padre el último viaje a las Antillas", "el veinte de mayo de 1820."),
+      excerpt("A pocos días se daba a la vela en la bahía de Montego", "las costas de Nueva Granada."),
+      excerpt("Habrían corrido unos seis años.", "daba la nueva de la muerte de Salomón."),
+    ],
+  },
+  {
+    id: "maria-nay",
+    chapter: "Capítulos XLII–XLIII",
+    title: "Nay y Sinar",
+    label: "Nay's story: Urabá and the Chocó",
+    abridged: true,
+    paragraphs: [
+      excerpt("Era el dueño de casa un irlandés llamado William Sardick", "una mestiza cartagenera de nacimiento."),
+      excerpt("Explotábanse en aquel tiempo muchas minas de oro en el Chocó", "Existía en Turbo una bodega."),
+    ],
+  },
+  {
+    id: "maria-return",
+    chapter: "Capítulo LVI",
+    title: "El regreso",
+    label: "Landing at Buenaventura",
+    abridged: true,
+    paragraphs: [
+      excerpt("Hundíase en los confines nebulosos del Pacífico", "acariciada por las brisas del litoral."),
+      excerpt("Reclinado sobre el barandaje de cubierta", "habían armonizado con mi dolor."),
+    ],
+  },
+];
+
 const PAGES = [];
-for (const [bookId, make] of [["dracula", DRACULA_PAGES], ["eighty-days", EIGHTY_PAGES]]) {
+for (const [bookId, make] of [["dracula", DRACULA_PAGES], ["eighty-days", EIGHTY_PAGES], ["maria", MARIA_PAGES]]) {
   book = TEXTS[bookId];
   for (const pg of make()) PAGES.push({ ...pg, bookId });
 }
@@ -207,7 +257,7 @@ const pageHtml = (pg, n, total) => {
   <div class="chapter">${pg.chapter}</div>
   <div class="title">${pg.title}</div>
   ${pg.paragraphs.map(block).join("\n")}
-  <div class="foot"><span>${pg.abridged ? "Excerpt, abridged" : "Excerpt"} · ${meta.credit}</span><span>${n} / ${total}</span></div>
+  <div class="foot"><span>${meta.lang === "es" ? (pg.abridged ? "Fragmento abreviado" : "Fragmento") : pg.abridged ? "Excerpt, abridged" : "Excerpt"} · ${meta.credit}</span><span>${n} / ${total}</span></div>
 </div>`;
 };
 const textOf = (t) => (typeof t === "object" ? `${t.row[0]} ... ${t.row[1]}` : t);

@@ -111,6 +111,8 @@ export function zoomFor(kind: PlaceKind): number {
       return 6.6;
     case "city":
       return 6;
+    case "river":
+      return 6.2;
     case "mountains":
     case "region":
       return 5.4;

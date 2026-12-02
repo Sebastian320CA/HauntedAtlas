@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { MapController, Place } from "@/contracts";
+import { useI18n } from "@/i18n";
 import { createMapLibreController } from "./maplibre";
 import { buildStyle } from "./style";
 
@@ -36,6 +37,7 @@ const prefersReducedMotion = () =>
 export default function AtlasMap({ onReady, onSelect, className }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState<Failure>(null);
+  const { t } = useI18n();
   const callbacks = useRef({ onReady, onSelect });
 
   useEffect(() => {
@@ -111,21 +113,19 @@ export default function AtlasMap({ onReady, onSelect, className }: Props) {
   return (
     <div className={`relative h-full w-full ${className ?? ""}`}>
       {/* MapLibre's own CSS sets position: relative on this element, so size it explicitly. */}
-      <div ref={container} className="h-full w-full" aria-label="Map of the places in the book" role="region" />
+      <div ref={container} className="h-full w-full" aria-label={t("atlas.mapLabel")} role="region" />
       <div className="atlas-vignette pointer-events-none absolute inset-0" aria-hidden="true" />
       {failed && (
         <div className="absolute inset-0 z-10 grid place-items-center bg-ink/70 p-6 text-center" role="alert">
           <div className="max-w-md">
             <p className="font-display text-2xl text-parchment">
-              {failed === "webgl" ? "This browser cannot draw the globe" : "The globe did not load"}
+              {failed === "webgl" ? t("atlas.noWebglTitle") : t("atlas.loadFailTitle")}
             </p>
             <p className="mt-2 text-[1.02rem] leading-relaxed text-mist">
-              {failed === "webgl"
-                ? "The globe needs WebGL, which is turned off or blocked in this browser. Turn on hardware acceleration in the browser settings (in Chrome: Settings, System, Use graphics acceleration when available), then reload. Reading pages still works, and the places are listed on the page."
-                : "Its map data or worker could not be loaded. Reload the page. When running the app locally, start it with the npm dev or build script, which copies the files the map needs."}
+              {failed === "webgl" ? t("atlas.noWebglText") : t("atlas.loadFailText")}
             </p>
             <button type="button" className="btn-night mt-4" onClick={() => window.location.reload()}>
-              Reload
+              {t("atlas.reload")}
             </button>
           </div>
         </div>

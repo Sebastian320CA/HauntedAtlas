@@ -20,9 +20,12 @@ social post on original thoughts, so write that one yourselves.
    are read. Then press "Journey through the book", or turn pages with the arrows or ← →.
 4. **The globe:** switch the book selector to "Eighty Days", try "The wager's itinerary", then
    "Reveal the whole book" to see Fogg's journey around the world.
-5. **Your own PDF:** choose "Any book" and upload any PDF. If it is one of the prepared books, the
+5. **In Spanish:** press "ES" in the header. Choose "María" (Jorge Isaacs, 1867), pick the sample
+   page "Landing at Buenaventura" and follow Efraín from Panamá up the Dagua. The OCR, place names
+   and voice switch to Spanish.
+6. **Your own PDF:** choose "Any book" and upload any PDF. If it is one of the prepared books, the
    app recognizes it. Scanned PDFs work too (each scanned page takes about 2 seconds).
-6. **A printed page:** print `/samples/dracula-sample-pages.pdf` (A5), press "Open the camera",
+7. **A printed page:** print `/samples/dracula-sample-pages.pdf` (A5), press "Open the camera",
    allow access and press "Read this page". The camera needs HTTPS, which the app URL has.
 
 ## Description
@@ -45,34 +48,38 @@ geography of a story, and anyone who still reads on paper.
 
 ### How we built it
 - Next.js 16 static export, React 19, TypeScript, Tailwind CSS 4.
-- Tesseract.js (LSTM, English) running in the browser with every file self-hosted.
+- Tesseract.js (LSTM, English and Spanish) running in the browser with every file self-hosted.
 - MapLibre GL with an inline style built from Natural Earth GeoJSON: no tiles, no keys.
 - A fuzzy matcher (Damerau-Levenshtein over word windows with original offsets) that survives OCR
-  typos and the novel's old spellings, plus a 235-city gazetteer for any book.
-- Two prepared books: *Dracula* (39 places, 3 journeys) and *Around the World in Eighty Days*
-  (58 places, 2 journeys), each checked against its Project Gutenberg text, with chapter, first
+  typos and the novel's old spellings, plus a gazetteer of about 1,000 places in English
+  and Spanish for any book (world cities, countries, every Colombian city).
+- Three prepared books: *Dracula* (39 places, 3 journeys), *Around the World in Eighty Days*
+  (58 places, 2 journeys) and the Colombian classic *María* in Spanish (31 places, 4 journeys),
+  each checked against its Project Gutenberg or Wikisource text, with chapter, first
   quote and fictional/approximate flags. Ship names are excluded. Books are recognized on their own.
 - pdf.js reads the text layer of a PDF (a 367-page novel in seconds) and renders scanned pages for OCR.
 - MapLibre globe projection with routes that take the short way round and far-side occlusion.
-- Web Speech API narration that never hangs the journey.
+- Web Speech API narration that never hangs the journey, in the book's language.
+- A bilingual interface (English and Spanish) with place names and notes translated.
 
 ### Challenges
 _Write in your own words. Real ones from the log: MapLibre's CSS hiding the map, the thread
 covering the text, label collisions, OCR assets that must not be gzipped twice._
 
 ### Accomplishments
-_Your words. Facts: OCR + matching ~1.5 s per page in the browser at 93-94% confidence; all four
-sample pages pass an end-to-end OCR test in CI; nothing is uploaded._
+_Your words. Facts: OCR + matching ~1.5 s per page in the browser at 93-95% confidence (English and
+Spanish); all 11 sample pages and the 3 whole novels pass end-to-end tests; nothing is uploaded._
 
 ### What we learned / What's next
-_Your words. Ideas for next: more prepared books (Around the World in Eighty Days, Frankenstein),
-PDF input, a classroom mode that shares a class atlas._
+_Your words. Ideas for next: more prepared books (Frankenstein, Don Quijote), more languages
+(Portuguese, French), a classroom mode that shares a class atlas._
 
 ## How Kiro was used
 Base this on `docs/kiro-log.md`, which has dated, concrete entries. Structure:
 - **Surfaces:** Kiro Web (this build). _Teammates: IDE and CLI, and how they differed._
-- **Spec-driven development:** four specs in `.kiro/specs`, written before the code (the fourth,
-  `books-and-globe`, came from a teammate's request for whole PDFs); seven
+- **Spec-driven development:** five specs in `.kiro/specs`, written before the code (the fourth,
+  `books-and-globe`, came from a teammate's request for whole PDFs; the fifth, `spanish-colombia`,
+  from the team's wish to read their own country's books); seven
   correctness properties in the place-matching design became property-based tests.
 - **Property-based testing:** found a real contrast-stretch bug in image preprocessing.
 - **Steering:** always-on product, tech, structure and workflow rules; `fileMatch` steering for
@@ -92,10 +99,11 @@ Base this on `docs/kiro-log.md`, which has dated, concrete entries. Structure:
    and Cluj, and "Gibralter" on Gibraltar. Show a fictional place card (Castle Dracula).
 4. **1:15-1:45 The whole book.** Press "Read the whole novel": 367 pages read in seconds, places
    lighting up across Europe. Press "Journey through the book".
-5. **1:45-2:10 Around the world.** Upload the Eighty Days PDF with "Any book" selected: it is
-   recognized. Reveal the whole book on the globe and spin it across the Pacific. Say: everything
-   runs on the device, nothing is uploaded, no account.
-6. **2:10-2:40 Built with Kiro.** Quick cuts: the specs, a property test catching a bug, the hook
+5. **1:45-2:00 Around the world.** Upload the Eighty Days PDF with "Any book" selected: it is
+   recognized. Reveal the whole book on the globe and spin it across the Pacific.
+6. **2:00-2:15 In Spanish.** Press "ES". A page of *María* lands at Buenaventura and climbs the
+   Dagua; a Colombian voice reads it. Say: everything runs on the device, nothing is uploaded.
+7. **2:15-2:40 Built with Kiro.** Quick cuts: the specs, a property test catching a bug, the hook
    running the OCR test, the screenshot loop. End on the stitched map and the URL.
 
 No copyrighted music. Record the screen on the device you show.

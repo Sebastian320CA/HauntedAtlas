@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
 import { createPlaceFinder, DRACULA } from "@/places";
-import { buildBookTour, buildTour, indexPlaces, pageRanges, readingTime, routesFor, sentenceAround, speakable } from "./index";
+import { buildBookTour, buildTour, guessLanguage, indexPlaces, pageRanges, readingTime, routesFor, sentenceAround, speakable } from "./index";
 
 const finder = createPlaceFinder();
 const byId = new Map(DRACULA.places.map((p) => [p.id, p]));
@@ -130,5 +130,17 @@ describe("whole-book helpers", () => {
         expect(expanded).toEqual([...nums].sort((x, y) => x - y));
       }),
     );
+  });
+});
+
+describe("guessLanguage", () => {
+  it("tells Spanish from English", () => {
+    expect(guessLanguage("Era yo niño aún cuando me alejaron de la casa paterna para que diera principio a mis estudios.")).toBe("es");
+    expect(guessLanguage("Left Munich at 8:35 P. M., on 1st May, arriving at Vienna early next morning.")).toBe("en");
+    expect(guessLanguage("")).toBe("en");
+  });
+
+  it("never throws", () => {
+    fc.assert(fc.property(fc.string({ maxLength: 500 }), (t) => void guessLanguage(t)));
   });
 });

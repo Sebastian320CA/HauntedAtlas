@@ -9,16 +9,20 @@
 // Sources (plain text):
 //   dracula:     https://www.gutenberg.org/ebooks/345   (mirror: github.com/GITenberg/Dracula_345, 345.txt)
 //   eighty-days: https://www.gutenberg.org/ebooks/103   (mirror: github.com/GITenberg/Around-the-World-in-80-Days_103, 103.txt)
+//   maria:       https://es.wikisource.org/wiki/María_(Isaacs), as plain text with "Capítulo I" headings
+//                between "*** START OF" and "*** END OF" lines (see scripts/README-data.md)
 //
 // Output: src/places/books/<book>.mentions.json (committed).
 // Fails if any curated place is not mentioned in the text.
 import { readFileSync, writeFileSync } from "node:fs";
 import { DRACULA_CURATED } from "../src/places/books/dracula.ts";
 import { EIGHTY_DAYS_CURATED } from "../src/places/books/eighty-days.ts";
+import { MARIA_CURATED } from "../src/places/books/maria.ts";
 
 const BOOKS = {
   dracula: DRACULA_CURATED,
   "eighty-days": EIGHTY_DAYS_CURATED,
+  maria: MARIA_CURATED,
 };
 
 const [, , bookId, textPath] = process.argv;
@@ -31,11 +35,12 @@ if (!curated || !textPath) {
 const raw = readFileSync(textPath, "utf8").replace(/\r\n/g, "\n");
 let body = raw.slice(raw.indexOf("*** START OF"), raw.indexOf("*** END OF"));
 // Skip the table of contents: the story starts at the last "Chapter I" heading.
-const chapterOne = [...body.matchAll(/^chapter i\s*$/gim)];
+const HEADING = /^(?:chapter|capítulo) ([ivxlc]+)\s*$/gimu;
+const chapterOne = [...body.matchAll(/^(?:chapter|capítulo) i\s*$/gimu)];
 body = body.slice(chapterOne[chapterOne.length - 1].index);
 
 const roman = (r) => {
-  const v = { I: 1, V: 5, X: 10, L: 50 };
+  const v = { I: 1, V: 5, X: 10, L: 50, C: 100 };
   const s = r.toUpperCase();
   let n = 0;
   for (let i = 0; i < s.length; i++) {
@@ -44,7 +49,7 @@ const roman = (r) => {
   }
   return n;
 };
-const chapters = [...body.matchAll(/^chapter ([ivxl]+)\s*$/gim)].map((m) => ({ at: m.index, n: roman(m[1]) }));
+const chapters = [...body.matchAll(HEADING)].map((m) => ({ at: m.index, n: roman(m[1]) }));
 const chapterAt = (pos) => chapters.filter((c) => c.at <= pos).at(-1)?.n ?? null;
 
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -58,7 +63,7 @@ const isSentenceEnd = (i) => {
   if (next !== undefined && !/[\s"_)]/.test(next)) return false;
   if (ch !== ".") return true;
   const word = body.slice(Math.max(0, i - 4), i).split(/\s/).pop();
-  return !/^(Mr|Mrs|Dr|St|Mem|Sir|[A-Z])$/.test(word.replace(/[^A-Za-z]/g, ""));
+  return !/^(Mr|Mrs|Dr|St|Mem|Sir|Sr|Sra|Dn|[A-Z])$/.test(word.replace(/[^A-Za-z]/g, ""));
 };
 const sentenceAt = (pos) => {
   let start = pos;
@@ -70,7 +75,7 @@ const sentenceAt = (pos) => {
     .replace(/\s+/g, " ")
     .replace(/_/g, "")
     .replace(/--/g, " — ")
-    .replace(/^[\s"—)]+/, "")
+    .replace(/^[\s"—)\-«»]+/, "")
     .trim();
   if (s.length > 220) {
     // Keep the mention near the middle, and cut only at spaces.
@@ -89,8 +94,12 @@ for (const place of curated) {
   const names = place.aliases.length ? place.aliases : [place.name];
   const positions = new Set();
   for (const name of names) {
-    // Names may be broken across lines in the source text.
-    const re = new RegExp("\\b" + escape(name).replace(/ /g, "\\s+").replace(/'/g, "['’]") + "\\b", "g");
+    // Names may be broken across lines in the source text. Word edges are Unicode-aware,
+    // so accented names (Bogotá, Mulaló) match too.
+    const re = new RegExp(
+      "(?<![\\p{L}\\p{M}])" + escape(name).replace(/ /g, "\\s+").replace(/'/g, "['’]") + "(?![\\p{L}\\p{M}])",
+      "gu",
+    );
     for (const m of body.matchAll(re)) positions.add(m.index);
   }
   if (positions.size === 0) {

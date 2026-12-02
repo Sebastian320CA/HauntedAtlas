@@ -32,14 +32,17 @@ export type PlaceKind =
   | "region"
   | "mountains"
   | "sea"
+  | "river"
   | "landmark";
 
 /** A real-world place mentioned in a book. */
 export interface Place {
   /** Stable slug, e.g. "bistritz". */
   id: string;
-  /** Name shown to the user (modern name). */
+  /** Name shown to the user (modern name), in English. */
   name: string;
+  /** Spanish name, when it differs (Londres, Río Dagua). */
+  nameEs?: string;
   /** Spellings found in the book text (old names, variants). */
   aliases: string[];
   location: LatLng;
@@ -54,8 +57,10 @@ export interface Place {
   chapter?: number;
   /** First sentence of the book that mentions the place. */
   firstQuote?: string;
-  /** Short context shown with the place. */
+  /** Short context shown with the place, in English. */
   note?: string;
+  /** The same note in Spanish. */
+  noteEs?: string;
 }
 
 /** An ordered trip through places of one book, e.g. "The voyage of the Demeter". */
@@ -68,7 +73,7 @@ export interface Journey {
 }
 
 export interface OcrProgress {
-  /** Human-readable step, e.g. "Loading the reading engine". */
+  /** Step id: "prepare" | "wake" | "alphabet" | "open" | "read" | "done". The UI translates it. */
   stage: string;
   /** 0 to 1. */
   progress: number;
@@ -98,12 +103,17 @@ export interface PlaceMatch {
 /** An image to read: a file or photo, or a canvas (for example a rendered PDF page). */
 export type ImageSource = Blob | HTMLCanvasElement;
 
+/** Tesseract language codes the app ships: English and Spanish. */
+export type OcrLanguage = "eng" | "spa";
+
 /** Owner: capture module. Turns an image into text. */
 export interface CaptureService {
   recognize(
     image: ImageSource,
     source: OcrResult["source"],
     onProgress?: (p: OcrProgress) => void,
+    /** Languages of the page. Default: English. Several can be combined. */
+    languages?: OcrLanguage[],
   ): Promise<OcrResult>;
   /** Starts loading the OCR engine in the background (for example when the camera opens). */
   warmUp(): void;
@@ -148,7 +158,7 @@ export interface MapController {
 export interface Narrator {
   /** False when the browser has no speech synthesis. The UI must degrade gracefully. */
   readonly supported: boolean;
-  /** Resolves when speaking ends, fails or is stopped. Never rejects. */
-  speak(text: string): Promise<void>;
+  /** Resolves when speaking ends, fails or is stopped. Never rejects. `lang` is a BCP 47 tag ("en", "es"). */
+  speak(text: string, lang?: string): Promise<void>;
   stop(): void;
 }
