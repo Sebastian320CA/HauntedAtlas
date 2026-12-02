@@ -111,3 +111,13 @@ in the tests themselves (a point exactly 180° away, and `-0`), which were fixed
 - Letter-spaced chapter headings in the generated PDFs came back from pdf.js as "CHAPTERI".
 - A scanned PDF (a PDF made only of photos) was tested end to end in the browser: both pages went
   through OCR, and the book was recognized.
+
+**2026-12-02 · Sebastian · Web · A bug only a teammate's machine could show**
+On Sebastian's computer the page looked right but nothing responded: the book selector changed
+while the page stayed on Dracula, About did not open, the globe stayed black. That pattern means
+React never started. Reproduced it: Next.js 16 blocks its own development scripts when the page is
+opened from `127.0.0.1` instead of `localhost` (the server log said so, the browser said nothing).
+Fixes: allow loopback and private-network addresses in development (`allowedDevOrigins`), copy the
+vendor files from `next.config.ts` too, and a startup guard that appears only if the scripts never
+start. Every earlier test had used `localhost` or the static build, so none could catch it; the
+new check (`devcheck.mjs`) tests the selector, About and the globe on both addresses.

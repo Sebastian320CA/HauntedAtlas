@@ -47,9 +47,12 @@ Requires Node.js 22.
 
 ```bash
 npm install
-npm run dev          # http://localhost:3000 (the camera needs localhost or HTTPS)
+npm run dev          # then open http://localhost:3000 (the camera needs localhost or HTTPS)
 npm run build        # static site in ./out
 ```
+
+If the page shows but nothing responds, check the address: open `http://localhost:3000`. The app
+explains it on screen if its scripts do not start, and explains a blank globe if WebGL is off.
 
 ## Test it
 
