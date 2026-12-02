@@ -13,6 +13,10 @@ export const MAP_COLORS = {
   river: "#1f3140",
   thread: "#c8372d",
   threadGlow: "#7d1712",
+  night: "#020409",
+  day: "#d8b47a",
+  cityLight: "#ffc46b",
+  cityGlow: "#e0893a",
 };
 
 type Position = [number, number];
@@ -141,6 +145,9 @@ export function buildStyle(geoBase = "/geo"): StyleSpecification {
       lakes: { type: "geojson", data: `${geoBase}/lakes.json` },
       rivers: { type: "geojson", data: `${geoBase}/rivers.json` },
       routes: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
+      // Filled in by the map component from the real position of the sun (src/map/sun.ts).
+      night: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
+      lights: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
     },
     layers: [
       { id: "ocean", type: "background", paint: { "background-color": c.ocean } },
@@ -175,6 +182,45 @@ export function buildStyle(geoBase = "/geo"): StyleSpecification {
         type: "line",
         source: "rivers",
         paint: { "line-color": c.river, "line-width": ["interpolate", ["linear"], ["zoom"], 3, 0.5, 8, 1.6] },
+      },
+      // Day and night: three stacked twilight bands, so the terminator fades.
+      {
+        id: "day",
+        type: "fill",
+        source: "night",
+        filter: ["==", ["get", "kind"], "day"],
+        paint: { "fill-color": c.day, "fill-opacity": 0.12, "fill-antialias": false },
+      },
+      {
+        id: "night",
+        type: "fill",
+        source: "night",
+        filter: ["==", ["get", "kind"], "night"],
+        paint: { "fill-color": c.night, "fill-opacity": 0.22, "fill-antialias": false },
+      },
+      {
+        id: "city-glow",
+        type: "circle",
+        source: "lights",
+        paint: {
+          "circle-color": c.cityGlow,
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 1.5, 3, 4, 6, 7, 10],
+          "circle-blur": 1,
+          "circle-opacity": ["*", 0.35, ["get", "glow"]],
+          "circle-pitch-alignment": "map",
+        },
+      },
+      {
+        id: "city-light",
+        type: "circle",
+        source: "lights",
+        paint: {
+          "circle-color": c.cityLight,
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 1.5, 0.9, 4, 1.6, 7, 2.4],
+          "circle-blur": 0.4,
+          "circle-opacity": ["*", 0.9, ["get", "glow"]],
+          "circle-pitch-alignment": "map",
+        },
       },
       {
         id: "route-glow",

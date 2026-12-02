@@ -23,6 +23,7 @@ export const STRINGS = {
   "atlas.revealShort": { en: "Reveal all", es: "Revelar todo" },
   "atlas.reset": { en: "Reset the atlas", es: "Reiniciar el atlas" },
   "atlas.region": { en: "The atlas", es: "El atlas" },
+  "atlas.dayNight": { en: "Day and night now · {time}", es: "Día y noche ahora · {time}" },
   "atlas.mapLabel": { en: "Map of the places in the book", es: "Mapa de los lugares del libro" },
   "atlas.noWebglTitle": { en: "This browser cannot draw the globe", es: "Este navegador no puede dibujar el globo" },
   "atlas.noWebglText": {
