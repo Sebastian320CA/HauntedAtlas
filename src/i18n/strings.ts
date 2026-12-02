@@ -88,6 +88,9 @@ export const STRINGS = {
   "camera.waking": { en: "Waking the camera…", es: "Despertando la cámara…" },
   "camera.read": { en: "Read this page", es: "Leer esta página" },
   "camera.cancel": { en: "Cancel", es: "Cancelar" },
+  "camera.tap": { en: "Tap to start the camera", es: "Toca para encender la cámara" },
+  "camera.nativeHint": { en: "Preview not working?", es: "¿No se ve la cámara?" },
+  "camera.native": { en: "Take a photo with the camera app", es: "Toma una foto con la app de cámara" },
   "camera.blocked.title": { en: "The camera is blocked", es: "La cámara está bloqueada" },
   "camera.blocked.detail": {
     en: "Allow camera access in your browser settings, or upload a photo of the page instead.",
@@ -102,6 +105,11 @@ export const STRINGS = {
   "camera.busy.detail": {
     en: "Another app may be using it. Close it and try again, or upload a photo.",
     es: "Puede que otra app la esté usando. Ciérrala e inténtalo de nuevo, o sube una foto.",
+  },
+  "camera.inapp.title": { en: "Open this page in your browser", es: "Abre esta página en tu navegador" },
+  "camera.inapp.detail": {
+    en: "This app's built-in browser cannot use the camera. Open the link in Chrome or Safari, or take a photo with the camera app.",
+    es: "El navegador integrado de esta app no puede usar la cámara. Abre el enlace en Chrome o Safari, o toma una foto con la app de cámara.",
   },
   "camera.unsupported.title": { en: "No camera in this browser", es: "Este navegador no tiene cámara" },
   "camera.unsupported.detail": {

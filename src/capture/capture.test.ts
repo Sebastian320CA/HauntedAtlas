@@ -4,6 +4,7 @@ import {
   cleanOcrText,
   createMockCaptureService,
   describeCameraError,
+  isInAppBrowser,
   fitSize,
   grayscaleContrast,
 } from "./index";
@@ -81,6 +82,15 @@ describe("describeCameraError", () => {
       expect(p.detail).toMatch(/upload|try again/i);
     }
     expect(describeCameraError(null).title).toBeTruthy();
+    expect(describeCameraError({ name: "InApp" }).code).toBe("inapp");
+    expect(describeCameraError({ name: "PermissionDeniedError" }).code).toBe("blocked");
+  });
+
+  it("spots the built-in browsers of social apps, not real browsers", () => {
+    expect(isInAppBrowser("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0) AppleWebKit/605.1.15 Instagram 300.0")).toBe(true);
+    expect(isInAppBrowser("Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 [FB_IAB/FB4A;FBAV/450.0]")).toBe(true);
+    expect(isInAppBrowser("Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36")).toBe(false);
+    expect(isInAppBrowser("Mozilla/5.0 (iPhone; CPU iPhone OS 18_1) AppleWebKit/605.1.15 Version/18.1 Mobile/15E148 Safari/604.1")).toBe(false);
   });
 });
 
