@@ -36,6 +36,20 @@ body {
   outline-offset: 2px;
 }
 
+/* ---------- Startup guard ---------- */
+/* Invisible at first; only appears if the scripts have not removed it after 6 s. */
+.startup-guard {
+  opacity: 0;
+  pointer-events: none;
+  animation: guard-in 0.4s ease-out 6s forwards;
+}
+@keyframes guard-in {
+  to {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
 /* ---------- Paper ---------- */
 .paper {
   color: var(--color-sepia);

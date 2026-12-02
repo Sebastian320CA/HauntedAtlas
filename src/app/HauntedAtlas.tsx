@@ -25,6 +25,7 @@ import PlaceCard from "@/ui/PlaceCard";
 import ReadingProgress, { type BookProgress } from "@/ui/ReadingProgress";
 import type { SamplePage } from "@/ui/samples";
 import StartPanel from "@/ui/StartPanel";
+import StartupGuard from "@/ui/StartupGuard";
 import StitchOverlay from "@/ui/StitchOverlay";
 import Transcript from "@/ui/Transcript";
 
@@ -959,6 +960,7 @@ export default function HauntedAtlas() {
 
       <StitchOverlay map={map} mapElement={mapElement} place={activeStep?.place ?? null} />
       <AboutDialog open={aboutOpen} onClose={() => setAboutOpen(false)} />
+      <StartupGuard />
     </div>
   );
 }
