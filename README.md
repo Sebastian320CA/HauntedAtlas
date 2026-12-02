@@ -103,7 +103,7 @@ PDF ──▶ text layer (or OCR per scan) ┴─▶ cleaned text per page ─�
 | `src/app` | The app state machine and layout |
 | `scripts/` | Data builders (book analysis, gazetteer, basemap, sample pages, whole-book PDFs) and checks |
 | `.kiro/` | Specs, steering, hooks and a custom agent |
-| `docs/` | Concept, team, credits, Kiro usage log, submission draft |
+| `docs/` | Concept, credits, Kiro usage log, submission draft |
 
 ### Regenerating data
 
@@ -119,3 +119,6 @@ what worked and what did not is in [docs/kiro-log.md](docs/kiro-log.md).
 ## License and credits
 
 Code: [MIT](LICENSE). Books, data, fonts and libraries: see [docs/CREDITS.md](docs/CREDITS.md).
+
+Built by [Sebastian](https://github.com/Sebastian320CA). Thanks to Daimerson for the idea of reading
+whole books as PDFs, and for testing.

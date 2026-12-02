@@ -1,7 +1,7 @@
 # Requirements: Spanish, Colombia and a Colombian novel
 
 ## Introduction
-Half of the team reads in Spanish, and so do most readers in Colombia. Haunted Atlas should read
+The author reads in Spanish, and so do most readers in Colombia. Haunted Atlas should read
 Spanish pages, know Colombian places, include one Colombian classic, and speak to the reader in
 English or Spanish. Everything must still run in the browser with bundled data.
 

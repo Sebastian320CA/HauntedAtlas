@@ -11,9 +11,9 @@ Entry format: **date · who · surface (IDE / CLI / Web) · feature · what happ
 Used Kiro Web to analyze the hackathon rules and the idea against the judging criteria, then to
 scaffold the project. Before writing any `.kiro/` file, asked the `introspect` sub-agent for the
 current formats. It corrected two assumptions that would have shaped the build:
-- Property-based testing in Kiro is IDE-only, so the PBT owner must use the IDE.
+- Property-based testing in Kiro is IDE-only; in the Web session the property tests run through Vitest and fast-check.
 - File-save hook triggers do not run in Web. Hooks that must work everywhere use `Stop`.
-Impact: the hook design and the team's Kiro-surface split were changed before any code existed.
+Impact: the hook design was changed before any code existed.
 
 **2026-11-23 · Sebastian · Web · Steering, hooks, custom agent**
 Created four always-on steering files (product, tech, structure, workflow) and one `fileMatch`
@@ -68,16 +68,13 @@ Both were real issues (hydration mismatch risk, extra renders) and were fixed wi
 
 **2026-11-30 · Sebastian · Web · Note on hooks in this session**
 The Web session's workspace root was the parent folder, not this repository, so the repository's
-own hooks did not fire during this session. The same checks were run by hand. Teammates using the
-IDE or CLI on this repo get them automatically, including the new `guard-reading-pipeline` hook.
+own hooks did not fire during this session. The same checks were run by hand. Anyone using the
+IDE or CLI on this repo gets them automatically, including the new `guard-reading-pipeline` hook.
 
 ---
 
-_Teammates: add your own entries for the IDE and CLI (hooks firing, PBT in the IDE spec runner,
-the `demo-checker` agent, MCP if you try it), with what actually happened._
-
-**2026-12-02 · Sebastian (with Daimerson's request) · Web · New spec: books-and-globe**
-Daimerson asked for whole PDFs, not only photos. Wrote `.kiro/specs/books-and-globe` first: read a
+**2026-12-02 · Sebastian (idea from Daimerson) · Web · New spec: books-and-globe**
+Daimerson suggested whole PDFs, not only photos. Wrote `.kiro/specs/books-and-globe` first: read a
 whole PDF (text layer, OCR for scanned pages), explore a whole book, a second prepared book with
 recognition, and a globe. Then implemented its nine tasks.
 
@@ -112,8 +109,8 @@ in the tests themselves (a point exactly 180° away, and `-0`), which were fixed
 - A scanned PDF (a PDF made only of photos) was tested end to end in the browser: both pages went
   through OCR, and the book was recognized.
 
-**2026-12-02 · Sebastian · Web · A bug only a teammate's machine could show**
-On Sebastian's computer the page looked right but nothing responded: the book selector changed
+**2026-12-02 · Sebastian · Web · A bug only a second computer could show**
+On Daimerson's computer the page looked right but nothing responded: the book selector changed
 while the page stayed on Dracula, About did not open, the globe stayed black. That pattern means
 React never started. Reproduced it: Next.js 16 blocks its own development scripts when the page is
 opened from `127.0.0.1` instead of `localhost` (the server log said so, the browser said nothing).
