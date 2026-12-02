@@ -175,6 +175,15 @@ for (const p of extra) {
   });
 }
 
+// Everyday names for countries whose official name is long.
+const COUNTRY_SHORT = { "People's Republic of China": "China", "United States of America": "United States" };
+for (const e of entries) {
+  const short = COUNTRY_SHORT[e.name];
+  if (short && e.kind === "region") {
+    e.aliases = [...new Set([e.name, ...e.aliases.filter((n) => n !== short)])];
+    e.name = short;
+  }
+}
 entries.sort((a, b) => a.name.localeCompare(b.name));
 writeFileSync(new URL("../src/places/gazetteer.json", import.meta.url), JSON.stringify(entries) + "\n");
 const count = (t) => entries.filter((e) => e.tier === t).length;
