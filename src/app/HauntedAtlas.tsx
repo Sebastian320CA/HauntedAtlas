@@ -34,6 +34,9 @@ import Transcript from "@/ui/Transcript";
 
 const AtlasMap = dynamic(() => import("@/map/AtlasMap"), { ssr: false });
 
+/** Every city in the gazetteer glows when it is night there. */
+const CITY_LIGHTS = GAZETTEER.filter((p) => p.kind === "city").map((p) => p.location);
+
 const WORLD_VIEW = { center: [15, 25] as [number, number], zoom: 1.7 };
 /** Pages read before deciding which prepared book a PDF is. */
 const DETECT_AFTER_PAGES = 8;
@@ -729,7 +732,7 @@ export default function HauntedAtlas() {
       <main className="flex flex-1 flex-col lg:grid lg:min-h-0 lg:grid-cols-[minmax(390px,480px)_1fr]">
         {/* Map */}
         <section className="atlas-space sticky top-0 z-20 h-[44dvh] min-h-[260px] border-b border-gold/25 lg:relative lg:order-2 lg:h-auto lg:border-b-0" aria-label={t("atlas.region")}>
-          <AtlasMap onReady={onMapReady} onSelect={onMapSelect} />
+          <AtlasMap onReady={onMapReady} onSelect={onMapSelect} cityLights={CITY_LIGHTS} />
           <div className="absolute left-2.5 top-2.5 z-10 max-w-[calc(100%-1.25rem)] rounded-lg border border-gold/30 bg-ink/80 px-3 py-2 backdrop-blur-md sm:left-4 sm:top-4 sm:px-3.5 sm:py-2.5">
             <p className="hidden font-caps text-[0.78rem] tracking-[0.14em] text-mist sm:block">
               {book ? t("atlas.of", { title: book.title }) : t("atlas.ofAny")}

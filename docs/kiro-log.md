@@ -143,3 +143,11 @@ interface, and a voice that prefers es-CO.
   that every string exists in both languages with the same placeholders.
 - **Screenshots in both languages** found the Spanish header pushing the title under the book
   selector on a 390 px phone; the title now hides below 460 px and the sigil stays.
+
+**2026-12-02 · Sebastian · Web · Day and night on the globe**
+The empty globe on the start screen looked unreal. Added day and night as they are right now: the
+sun's position is computed in the browser (`src/map/sun.ts`), night is drawn as three twilight
+bands so the edge fades, the sunlit side is slightly warmer, and the gazetteer's cities glow where
+the sun has set. It redraws every minute. A property test checks that the sun is at the horizon
+along the whole edge for any date; a hand-written test was wrong at first (23:00 UTC is already
+morning in Tokyo), which the test run caught.
