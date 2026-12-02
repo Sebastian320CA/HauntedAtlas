@@ -22,7 +22,8 @@ import { ANY_BOOK, BOOKS, createPlaceFinder, detectBook, GAZETTEER, getBook, loc
 import AboutDialog from "@/ui/AboutDialog";
 import BookNavigator, { nextPageWithPlaces } from "@/ui/BookNavigator";
 import CameraView from "@/ui/CameraView";
-import { BookIcon, EyeIcon, InfoIcon, MuteIcon, PlayIcon, ResetIcon, Sigil, StopIcon, UploadIcon, VoiceIcon } from "@/ui/icons";
+import NativeCameraInput from "@/ui/NativeCameraInput";
+import { BookIcon, CameraIcon, EyeIcon, InfoIcon, MuteIcon, PlayIcon, ResetIcon, Sigil, StopIcon, UploadIcon, VoiceIcon } from "@/ui/icons";
 import PlaceCard from "@/ui/PlaceCard";
 import ReadingProgress, { type BookProgress } from "@/ui/ReadingProgress";
 import type { SamplePage } from "@/ui/samples";
@@ -247,6 +248,7 @@ export default function HauntedAtlas() {
   const mapRef = useRef<MapController | null>(null);
   const panel = useRef<HTMLDivElement>(null);
   const uploadInput = useRef<HTMLInputElement>(null);
+  const nativeCamera = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     latest.current = state;
@@ -772,7 +774,12 @@ export default function HauntedAtlas() {
             <div role="alert" className="mb-5 rounded-lg border border-blood/40 bg-blood/10 p-4">
               <p className="font-display text-lg text-blood">{t(state.problem.title)}</p>
               <p className="mt-1 text-sepia/90">{t(state.problem.detail)}</p>
-              <div className="mt-3 flex gap-2">
+              <div className="mt-3 flex flex-wrap gap-2">
+                {state.problem.title.startsWith("camera.") && (
+                  <button type="button" className="btn-wax !min-h-9 !text-base" onClick={() => nativeCamera.current?.click()}>
+                    <CameraIcon size={18} /> {t("camera.native")}
+                  </button>
+                )}
                 <button type="button" className="btn-quill !min-h-9 !text-base" onClick={() => uploadInput.current?.click()}>
                   <UploadIcon size={18} /> {t("start.upload")}
                 </button>
@@ -782,6 +789,7 @@ export default function HauntedAtlas() {
               </div>
             </div>
           )}
+          <NativeCameraInput ref={nativeCamera} onPhoto={(photo) => void read(photo, "camera")} />
           <input
             ref={uploadInput}
             type="file"

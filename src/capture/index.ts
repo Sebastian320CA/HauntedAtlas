@@ -5,6 +5,8 @@ export { grayscaleContrast, fitSize, prepareImage, MAX_OCR_SIDE } from "./prepro
 export {
   cameraSupported,
   describeCameraError,
+  isInAppBrowser,
+  type CameraSession,
   grabFrame,
   startCamera,
   stopCamera,

@@ -71,7 +71,7 @@ export function fitSize(width: number, height: number, max = MAX_OCR_SIDE) {
  * grayscaleContrast. Returns a canvas that Tesseract.js can read directly.
  */
 export async function prepareImage(image: Blob | HTMLCanvasElement): Promise<HTMLCanvasElement> {
-  const source = image instanceof Blob ? await createImageBitmap(image) : image;
+  const source = image instanceof Blob ? await decode(image) : image;
   const { width, height } = fitSize(source.width, source.height);
   if (width === 0) throw new Error("The image is empty.");
   const canvas = document.createElement("canvas");
@@ -85,4 +85,33 @@ export async function prepareImage(image: Blob | HTMLCanvasElement): Promise<HTM
   data.data.set(grayscaleContrast(data.data));
   ctx.putImageData(data, 0, 0);
   return canvas;
+}
+
+/**
+ * Decodes a photo, upright (EXIF orientation applied). Some phone browsers cannot use
+ * createImageBitmap for every photo; an <img> element decodes what the browser can show.
+ */
+async function decode(blob: Blob): Promise<ImageBitmap | HTMLCanvasElement> {
+  if (typeof createImageBitmap === "function") {
+    try {
+      return await createImageBitmap(blob, { imageOrientation: "from-image" });
+    } catch {
+      // fall through to <img>
+    }
+  }
+  const url = URL.createObjectURL(blob);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    canvas.getContext("2d")?.drawImage(img, 0, 0);
+    return canvas;
+  } catch {
+    throw new Error("This photo format cannot be read here. Take the photo as JPEG or PNG.");
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 }
