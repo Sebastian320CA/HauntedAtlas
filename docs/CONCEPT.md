@@ -26,11 +26,11 @@ and the seams are visible on screen: the thread with its cross-stitches is the m
 See `docs/SUBMISSION.md` for the full video script.
 
 ## Scope (as built)
-- Camera, photo upload, four sample pages and a printable PDF.
-- OCR in the browser, offline.
-- *Dracula* fully prepared (39 places, 3 journeys); 235 world cities for any other book.
-- Map, routes, guided journey with voice, stitch overlay, place cards.
-- Out of scope: PDF upload, servers, accounts, more prepared books.
+- Camera, photo upload, PDF upload (text and scanned), sample pages, printable PDFs, whole novels.
+- OCR and PDF reading in the browser, offline.
+- Two prepared books with recognition; 235 world cities for any other book.
+- Globe, routes, page and book journeys with voice, stitch overlay, place cards, book navigator.
+- Out of scope: servers, accounts, languages other than English.
 
 ## Principles
 - Runs entirely in the browser: free to host, private by design.

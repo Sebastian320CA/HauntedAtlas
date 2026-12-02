@@ -5,7 +5,7 @@ social post on original thoughts, so write that one yourselves.
 
 ## Basics
 - **Name:** Haunted Atlas
-- **Tagline:** Point your camera at a printed page. The places in it come alive on a map.
+- **Tagline:** Point your camera at a printed page, or open a whole book. The places in it come alive on a globe.
 - **Category:** Frankenstein
 - **Bonus categories:** Best Student Project (only if every member is a student: LinkedIn, student
   email, year and degree, school name), Blog post, Social Blitz.
@@ -15,23 +15,28 @@ social post on original thoughts, so write that one yourselves.
 
 ## Testing instructions for judges
 1. Open the app URL on a phone or a laptop. No account, no key.
-2. Without a book: under "No book at hand? Try a page", pick any of the four pages of *Dracula*.
-3. With a book: print `/samples/dracula-sample-pages.pdf` (A5), press "Open the camera", allow
-   access and press "Read this page". The camera needs HTTPS, which the app URL has.
-4. Press "Reveal the whole book" on the map to see all three journeys of the novel.
-5. Switch the book selector to "Any book" to read pages of any book (major world cities).
+2. **A page:** under "No book at hand? Try a page", pick a sample page.
+3. **A whole book:** press "Read the whole novel" (Dracula, 367 pages). Places light up as pages
+   are read. Then press "Journey through the book", or turn pages with the arrows or ← →.
+4. **The globe:** switch the book selector to "Eighty Days", try "The wager's itinerary", then
+   "Reveal the whole book" to see Fogg's journey around the world.
+5. **Your own PDF:** choose "Any book" and upload any PDF. If it is one of the prepared books, the
+   app recognizes it. Scanned PDFs work too (each scanned page takes about 2 seconds).
+6. **A printed page:** print `/samples/dracula-sample-pages.pdf` (A5), press "Open the camera",
+   allow access and press "Read this page". The camera needs HTTPS, which the app URL has.
 
 ## Description
 
 ### What it does
-Haunted Atlas turns a printed page into a living map. Aim your phone at a page: the app reads it
-in the browser, finds the real places in it, flies a night-time map to each one while a voice
-reads the sentence, and sews a red thread from the word on the page to its place on the map. As
-you read more pages, the book's journeys are stitched across Europe.
+Haunted Atlas turns a printed page, or a whole book, into a living map. Aim your phone at a page or
+open a PDF: the app reads it in the browser, finds the real places in it, sails a night-time globe
+to each one while a voice reads the sentence, and sews a red thread from the word on the page to its
+place on the map. The journeys of the book are stitched around the world.
 
 ### Why it is a Frankenstein
-It stitches together four things that were never meant to meet: paper, an OCR engine compiled to
-WebAssembly, a world map drawn from public-domain data, and a synthetic voice. The seams are the
+It stitches together things that were never meant to meet: paper, an OCR engine compiled to
+WebAssembly, a PDF engine that falls back to that OCR for scanned pages, a 3D globe drawn from
+public-domain data, and a synthetic voice. The seams are the
 interface: the thread with its cross-stitches is how you see the parts joined.
 
 ### Who it is for
@@ -44,8 +49,11 @@ geography of a story, and anyone who still reads on paper.
 - MapLibre GL with an inline style built from Natural Earth GeoJSON: no tiles, no keys.
 - A fuzzy matcher (Damerau-Levenshtein over word windows with original offsets) that survives OCR
   typos and the novel's old spellings, plus a 235-city gazetteer for any book.
-- 39 places of *Dracula* curated and checked against the Project Gutenberg text, with chapter,
-  first quote and fictional/approximate flags; three journeys (Harker, the Demeter, the chase).
+- Two prepared books: *Dracula* (39 places, 3 journeys) and *Around the World in Eighty Days*
+  (58 places, 2 journeys), each checked against its Project Gutenberg text, with chapter, first
+  quote and fictional/approximate flags. Ship names are excluded. Books are recognized on their own.
+- pdf.js reads the text layer of a PDF (a 367-page novel in seconds) and renders scanned pages for OCR.
+- MapLibre globe projection with routes that take the short way round and far-side occlusion.
 - Web Speech API narration that never hangs the journey.
 
 ### Challenges
@@ -63,7 +71,8 @@ PDF input, a classroom mode that shares a class atlas._
 ## How Kiro was used
 Base this on `docs/kiro-log.md`, which has dated, concrete entries. Structure:
 - **Surfaces:** Kiro Web (this build). _Teammates: IDE and CLI, and how they differed._
-- **Spec-driven development:** three specs in `.kiro/specs`, written before the code; seven
+- **Spec-driven development:** four specs in `.kiro/specs`, written before the code (the fourth,
+  `books-and-globe`, came from a teammate's request for whole PDFs); seven
   correctness properties in the place-matching design became property-based tests.
 - **Property-based testing:** found a real contrast-stretch bug in image preprocessing.
 - **Steering:** always-on product, tech, structure and workflow rules; `fileMatch` steering for
@@ -81,10 +90,11 @@ Base this on `docs/kiro-log.md`, which has dated, concrete entries. Structure:
    Bistrița; the thread sews "Bistritz" to the map; the voice reads the sentence.
 3. **0:45-1:15 It understands old books.** Show "Buda-Pesth" and "Klausenburgh" landing on Budapest
    and Cluj, and "Gibralter" on Gibraltar. Show a fictional place card (Castle Dracula).
-4. **1:15-1:45 The book grows.** Read the Demeter page: the voyage is stitched from Varna to
-   Whitby. Press "Reveal the whole book".
-5. **1:45-2:10 Any book, and private.** Switch to "Any book". Say: everything runs on the phone,
-   nothing is uploaded, no account.
+4. **1:15-1:45 The whole book.** Press "Read the whole novel": 367 pages read in seconds, places
+   lighting up across Europe. Press "Journey through the book".
+5. **1:45-2:10 Around the world.** Upload the Eighty Days PDF with "Any book" selected: it is
+   recognized. Reveal the whole book on the globe and spin it across the Pacific. Say: everything
+   runs on the device, nothing is uploaded, no account.
 6. **2:10-2:40 Built with Kiro.** Quick cuts: the specs, a property test catching a bug, the hook
    running the OCR test, the screenshot loop. End on the stitched map and the URL.
 

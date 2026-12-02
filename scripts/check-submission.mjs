@@ -40,7 +40,16 @@ if (ignoreLines.some((l) => /^\/?\.kiro(\/.*)?$/.test(l))) fail(".gitignore cont
 if (!existsSync("README.md")) fail("README.md is missing.");
 
 // 4. Bundled data the demo needs (no live services).
-for (const f of ["public/geo/land.json", "public/geo/borders.json", "src/places/gazetteer.json", "src/places/books/dracula.mentions.json", "src/capture/samples.json"]) {
+for (const f of [
+  "public/geo/land.json",
+  "public/geo/borders.json",
+  "src/places/gazetteer.json",
+  "src/places/books/dracula.mentions.json",
+  "src/places/books/eighty-days.mentions.json",
+  "src/capture/samples.json",
+  "public/books/dracula.pdf",
+  "public/books/eighty-days.pdf",
+]) {
   if (!existsSync(f)) fail(`${f} is missing. The demo needs bundled data.`);
 }
 
@@ -57,7 +66,7 @@ for (const f of scan("src")) {
 
 // 6. Credits mention the main third-party sources.
 const credits = read("docs/CREDITS.md");
-for (const name of ["Natural Earth", "Project Gutenberg", "Tesseract.js", "MapLibre", "IM Fell", "EB Garamond"]) {
+for (const name of ["Natural Earth", "Project Gutenberg", "Tesseract.js", "MapLibre", "pdf.js", "IM Fell", "EB Garamond", "Eighty Days"]) {
   if (!credits.includes(name)) fail(`docs/CREDITS.md does not credit ${name}.`);
 }
 

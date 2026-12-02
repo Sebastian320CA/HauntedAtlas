@@ -75,3 +75,39 @@ IDE or CLI on this repo get them automatically, including the new `guard-reading
 
 _Teammates: add your own entries for the IDE and CLI (hooks firing, PBT in the IDE spec runner,
 the `demo-checker` agent, MCP if you try it), with what actually happened._
+
+**2026-12-02 · Sebastian (with Daimerson's request) · Web · New spec: books-and-globe**
+Daimerson asked for whole PDFs, not only photos. Wrote `.kiro/specs/books-and-globe` first: read a
+whole PDF (text layer, OCR for scanned pages), explore a whole book, a second prepared book with
+recognition, and a globe. Then implemented its nine tasks.
+
+**2026-12-02 · Sebastian · Web · The source text caught a trap in the second book**
+Searching the Gutenberg text of *Around the World in Eighty Days* before curating showed that
+Rangoon, Mongolia, Carnatic and Henrietta are ships in this novel, not places. Worse, Rangoon is a
+real city in the world gazetteer. The ignore list now also applies to world cities inside a
+prepared book, with tests both ways (a ship in Verne, a city in any other book).
+
+**2026-12-02 · Sebastian · Web · Reading the API before trusting memory**
+pdf.js 6 moved `destroy()` from the document to the loading task and added a renderer worker.
+Reading `node_modules/pdfjs-dist/types` first (and a quick Node experiment on our own PDF) avoided
+guessing; the remaining `destroy()` slip was caught by the end-to-end test, not by users.
+
+**2026-12-02 · Sebastian · Web · End-to-end tests on whole novels**
+`npm run test:ocr` now also reads both bundled novels as PDFs (367 and 187 pages) and checks that
+every curated place is found and that the book is recognized from its first 8 pages. It also checks
+that each printable sample page finds the same places as its source text, and runs OCR on 7 photos.
+
+**2026-12-02 · Sebastian · Web · Property tests for the globe**
+New properties: routes take the short way (`unwrapLng`), frames contain every place across the
+antimeridian (`boundsFor`), and `angularDistance` stays a metric. fast-check found two edge cases
+in the tests themselves (a point exactly 180° away, and `-0`), which were fixed in the tests.
+
+**2026-12-02 · Sebastian · Web · Screenshots found what tests could not**
+- On the globe, places on the far side (San Francisco) showed through Europe: HTML markers are not
+  occluded by WebGL. Added far-side occlusion.
+- While a PDF was read, seals did not animate: the reading loop kept the main thread busy. It now
+  yields every 4 pages.
+- The arrow hint "← →" rendered as empty boxes: the display typeface has no arrows.
+- Letter-spaced chapter headings in the generated PDFs came back from pdf.js as "CHAPTERI".
+- A scanned PDF (a PDF made only of photos) was tested end to end in the browser: both pages went
+  through OCR, and the book was recognized.

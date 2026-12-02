@@ -1,6 +1,6 @@
 import type { Map as MapLibreMap, Marker } from "maplibre-gl";
 import type { LatLng, MapController, MapMarker, Place } from "@/contracts";
-import { routesGeoJSON, zoomFor } from "./style";
+import { boundsFor, routesGeoJSON, zoomFor } from "./style";
 
 type MapLib = typeof import("maplibre-gl");
 
@@ -21,6 +21,17 @@ interface LabelBox {
   top: number;
   right: number;
   bottom: number;
+}
+
+/**
+ * Angle in degrees between two points on the sphere (great-circle distance). Pure.
+ * Used to hide markers on the far side of the globe.
+ */
+export function angularDistance(a: LatLng, b: LatLng): number {
+  const r = Math.PI / 180;
+  const cos =
+    Math.sin(a.lat * r) * Math.sin(b.lat * r) + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.cos((b.lng - a.lng) * r);
+  return Math.acos(Math.max(-1, Math.min(1, cos))) / r;
 }
 
 /** Ids of labels to hide so that no two visible labels overlap. Higher priority wins. Pure. */
@@ -63,7 +74,7 @@ export function createMapLibreController(
         const state = el.dataset.state;
         // London districts only make sense once you are close to London.
         el.dataset.far = place.kind === "district" && state !== "active" && zoom < 7.5 ? "1" : "0";
-        if (state === "ghost" || el.dataset.far === "1") continue;
+        if (state === "ghost" || el.dataset.far === "1" || el.dataset.behind === "1") continue;
         const label = el.querySelector<HTMLElement>(".atlas-label");
         const seal = el.querySelector<HTMLElement>(".atlas-seal");
         if (!label || !seal) continue;
@@ -85,6 +96,22 @@ export function createMapLibreController(
       for (const { el, place } of markers.values()) el.dataset.label = hide.has(place.id) ? "hidden" : "shown";
     });
   };
+  // Hide markers on the far side of the globe (HTML markers are not occluded by WebGL).
+  let occludeFrame = 0;
+  const occlude = () => {
+    cancelAnimationFrame(occludeFrame);
+    occludeFrame = requestAnimationFrame(() => {
+      const c = map.getCenter();
+      const center = { lat: c.lat, lng: c.lng };
+      // The visible cap shrinks a little as the camera gets closer; flat maps show everything.
+      const zoom = map.getZoom();
+      const limit = zoom >= 6 ? 180 : 84 - Math.max(0, zoom - 1) * 4;
+      for (const { el, place } of markers.values()) {
+        el.dataset.behind = angularDistance(center, place.location) > limit ? "1" : "0";
+      }
+    });
+  };
+  map.on("move", occlude);
   map.on("moveend", declutter);
   map.on("zoomend", declutter);
 
@@ -134,7 +161,7 @@ export function createMapLibreController(
         let entry = markers.get(place.id);
         if (!entry) {
           const el = makeElement(place);
-          const marker = new lib.Marker({ element: el, anchor: "center" })
+          const marker = new lib.Marker({ element: el, anchor: "center", subpixelPositioning: true })
             .setLngLat([place.location.lng, place.location.lat])
             .addTo(map);
           entry = { marker, el, place };
@@ -147,6 +174,7 @@ export function createMapLibreController(
         el.setAttribute("aria-label", state === "ghost" ? "" : `Show ${place.name}`);
         el.style.zIndex = state === "active" ? "3" : state === "found" ? "2" : "1";
       }
+      occlude();
       declutter();
     },
 
@@ -161,9 +189,17 @@ export function createMapLibreController(
         map.jumpTo({ center: [places[0].location.lng, places[0].location.lat], zoom: zoomFor(places[0].kind) - 1 });
         return;
       }
-      const bounds = new lib.LngLatBounds();
-      for (const p of places) bounds.extend([p.location.lng, p.location.lat]);
-      map.fitBounds(bounds, { padding: 70, maxZoom: 6.5, duration: reduced() ? 0 : 1400 });
+      const b = boundsFor(places.map((p) => p.location));
+      if (!b) return;
+      const box = map.getContainer().getBoundingClientRect();
+      const pad = Math.max(24, Math.min(70, Math.min(box.width, box.height) * 0.12));
+      map.fitBounds(new lib.LngLatBounds(b[0], b[1]), { padding: pad, maxZoom: 6.5, duration: reduced() ? 0 : 1400 });
+    },
+
+    showView(view) {
+      const target = { center: view.center, zoom: view.zoom };
+      if (reduced()) map.jumpTo(target);
+      else map.flyTo({ ...target, duration: 1800, essential: true });
     },
 
     project(location: LatLng) {

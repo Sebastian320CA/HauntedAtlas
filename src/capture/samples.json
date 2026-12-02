@@ -1,6 +1,7 @@
 [
   {
     "id": "dracula-harker",
+    "bookId": "dracula",
     "label": "Harker travels east",
     "chapter": "Chapter I",
     "image": "/samples/dracula-harker.jpg",
@@ -8,6 +9,7 @@
   },
   {
     "id": "dracula-bistritz",
+    "bookId": "dracula",
     "label": "Bistritz and the Borgo Pass",
     "chapter": "Chapter I",
     "image": "/samples/dracula-bistritz.jpg",
@@ -15,6 +17,7 @@
   },
   {
     "id": "dracula-demeter",
+    "bookId": "dracula",
     "label": "The voyage of the Demeter",
     "chapter": "Chapter VII",
     "image": "/samples/dracula-demeter.jpg",
@@ -22,9 +25,34 @@
   },
   {
     "id": "dracula-chase",
+    "bookId": "dracula",
     "label": "The final chase",
     "chapter": "Chapters XXV–XXVI",
     "image": "/samples/dracula-chase.jpg",
     "text": "Mina Harker's Journal\n\nCzarina Catherine reported entering Galatz at one o'clock to-day.\n\nMy surmise is, this: that in London the Count decided to get back to his castle by water, as the most safe and secret way. He was brought from the castle by Szgany, and probably they delivered their cargo to Slovaks who took the boxes to Varna, for there they were shipped for London.\n\nOf course it may not be either the Sereth or the Pruth, but we may possibly investigate further. Now of these two, the Pruth is the more easily navigated, but the Sereth is, at Fundu, joined by the Bistritza which runs up round the Borgo Pass. The loop it makes is manifestly as close to Dracula's castle as can be got by water.\n\nProfessor Van Helsing and I are to leave by the 11:40 train to-night for Veresti, where we are to get a carriage to drive to the Borgo Pass."
+  },
+  {
+    "id": "eighty-wager",
+    "bookId": "eighty-days",
+    "label": "The wager's itinerary",
+    "chapter": "Chapter III",
+    "image": "/samples/eighty-wager.jpg",
+    "text": "The Wager at the Reform Club\n\n\"That is true, gentlemen,\" added John Sullivan. \"Only eighty days, now that the section between Rothal and Allahabad, on the Great Indian Peninsula Railway, has been opened. Here is the estimate made by the Daily Telegraph:\n\nFrom London to Suez via Mont Cenis and Brindisi, by rail and steamboats ... 7 days\n\nFrom Suez to Bombay, by steamer ... 13\n\nFrom Bombay to Calcutta, by rail ... 3\n\nFrom Calcutta to Hong Kong, by steamer ... 13\n\nFrom Hong Kong to Yokohama (Japan), by steamer ... 6\n\nFrom Yokohama to San Francisco, by steamer ... 22\n\nFrom San Francisco to New York, by rail ... 7\n\nFrom New York to London, by steamer and rail ... 9\n\nTotal ... 80 days\n\n\"Yes, in eighty days!\" exclaimed Stuart, who in his excitement made a false deal. \"But that doesn't take into account bad weather, contrary winds, shipwrecks, railway accidents, and so on.\n\n\"All included,\" returned Phileas Fogg, continuing to play despite the discussion."
+  },
+  {
+    "id": "eighty-railroad",
+    "bookId": "eighty-days",
+    "label": "Across America by rail",
+    "chapter": "Chapter XXVI",
+    "image": "/samples/eighty-railroad.jpg",
+    "text": "The Pacific Railroad\n\nThe Pacific Railroad is, however, really divided into two distinct lines: the Central Pacific, between San Francisco and Ogden, and the Union Pacific, between Ogden and Omaha. Five main lines connect Omaha with New York.\n\nNew York and San Francisco are thus united by an uninterrupted metal ribbon, which measures no less than three thousand seven hundred and eighty-six miles. Between Omaha and the Pacific the railway crosses a territory which is still infested by Indians and wild beasts, and a large tract which the Mormons, after they were driven from Illinois in 1845, began to colonise.\n\nThe Pacific Railroad is joined by several branches in Iowa, Kansas, Colorado, and Oregon. On leaving Omaha, it passes along the left bank of the Platte River as far as the junction of its northern branch, follows its southern branch, crosses the Laramie territory and the Wahsatch Mountains, turns the Great Salt Lake, and reaches Salt Lake City, the Mormon capital, plunges into the Tuilla Valley, across the American Desert, Cedar and Humboldt Mountains, the Sierra Nevada, and descends, via Sacramento, to the Pacific—its grade, even on the Rocky Mountains, never exceeding one hundred and twelve feet to the mile.\n\nSuch was the road to be traversed in seven days, which would enable Phileas Fogg—at least, so he hoped—to take the Atlantic steamer at New York on the 11th for Liverpool."
+  },
+  {
+    "id": "eighty-queenstown",
+    "bookId": "eighty-days",
+    "label": "Racing home to Liverpool",
+    "chapter": "Chapter XXXIII",
+    "image": "/samples/eighty-queenstown.jpg",
+    "text": "The Henrietta Burns Her Own Timbers\n\nThe railings, fittings, the greater part of the deck, and top sides disappeared on the 20th, and the Henrietta was now only a flat hulk. But on this day they sighted the Irish coast and Fastnet Light. By ten in the evening they were passing Queenstown. Phileas Fogg had only twenty-four hours more in which to get to London; that length of time was necessary to reach Liverpool, with all steam on. And the steam was about to give out altogether!\n\n\"Sir,\" said Captain Speedy, who was now deeply interested in Mr. Fogg's project, \"I really commiserate you. Everything is against you. We are only opposite Queenstown.\"\n\n\"Ah,\" said Mr. Fogg, \"is that place where we see the lights Queenstown?\""
   }
 ]
