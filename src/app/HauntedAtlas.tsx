@@ -244,6 +244,12 @@ export default function HauntedAtlas() {
   const [mapElement, setMapElement] = useState<HTMLElement | null>(null);
   const [voiceOn, setVoiceOn] = useState(true);
   const [aboutOpen, setAboutOpen] = useState(false);
+  /** Bumped when the reader leaves a reading: a photo or PDF still being read is then dropped. */
+  const leaves = useRef(0);
+  const aboutRef = useRef(aboutOpen);
+  useEffect(() => {
+    aboutRef.current = aboutOpen;
+  }, [aboutOpen]);
   const [announce, setAnnounce] = useState("");
   const [scene, setScene] = useState<SceneView | null>(null);
   const [manifest, setManifest] = useState<IllustrationManifest | null>(null);
@@ -516,6 +522,7 @@ export default function HauntedAtlas() {
       if (!service) return;
       const old = latest.current.preview;
       if (old) URL.revokeObjectURL(old);
+      const leave = leaves.current;
       dispatch({ type: "reading", preview: URL.createObjectURL(image), bookProgress: null });
       setAnnounce(tr("say.reading"));
       const t0 = performance.now();
@@ -526,6 +533,7 @@ export default function HauntedAtlas() {
           (progress) => dispatch({ type: "progress", progress }),
           ocrLanguagesFor(latest.current.bookId),
         );
+        if (leave !== leaves.current) return;
         let bookId = latest.current.bookId;
         let notice: string | null = null;
         const guess = detectBook(page.text);
@@ -568,6 +576,7 @@ export default function HauntedAtlas() {
       if (!service) return;
       const old = latest.current.preview;
       if (old) URL.revokeObjectURL(old);
+      const leave = leaves.current;
       const progress: BookProgress = { name, page: 0, pages: 0, method: "text", scanned: 0, found: [] };
       dispatch({ type: "reading", preview: null, bookProgress: { ...progress } });
       setAnnounce(tr("say.opening", { name }));
@@ -639,6 +648,7 @@ export default function HauntedAtlas() {
           // Let the browser paint between text pages.
           if (pg.method === "text" && pages.length % 4 === 0) await sleep(0);
         }
+        if (leave !== leaves.current) return;
         if (!decided) pages.forEach(addMatches);
         push(true);
         const partial = pages.length < pdf.pages;
@@ -759,6 +769,59 @@ export default function HauntedAtlas() {
   );
 
   const stopReading = () => readingAbort.current?.abort();
+
+  /** Back to the start screen from any screen: stops the voice, the camera and any reading. */
+  const goHome = useCallback(() => {
+    leaves.current++;
+    stop();
+    readingAbort.current?.abort();
+    dispatch({ type: "home" });
+  }, [stop]);
+
+  // The phone's back button (and the browser's) steps back inside the app instead of leaving it.
+  // Each open level (a reading or the camera, then the About dialog) owns one history entry.
+  const depth = (state.phase !== "idle" ? 1 : 0) + (aboutOpen ? 1 : 0);
+  const depthRef = useRef(depth);
+  const pushed = useRef(0);
+  useEffect(() => {
+    depthRef.current = depth;
+    if (typeof window === "undefined") return;
+    while (pushed.current < depth) {
+      pushed.current++;
+      // Keep the router's own state in the entry: Next.js reloads the page on Back without it.
+      window.history.pushState({ ...window.history.state, hauntedAtlas: pushed.current }, "");
+    }
+    if (pushed.current > depth) {
+      // Closed from inside the app: drop the extra entries so Back does not stop on them.
+      const extra = pushed.current - depth;
+      pushed.current = depth;
+      window.history.go(-extra);
+    }
+  }, [depth]);
+  useEffect(() => {
+    // Entries left from before a reload are not ours to count.
+    const own = window.history.state?.hauntedAtlas;
+    if (typeof own === "number" && own > 0) window.history.replaceState({ ...window.history.state, hauntedAtlas: 0 }, "");
+    const onPop = (e: PopStateEvent) => {
+      const mine = typeof e.state?.hauntedAtlas === "number";
+      const now = mine ? e.state.hauntedAtlas : 0;
+      const wanted = depthRef.current;
+      // A step between our own entries (same page): the Next.js router must not handle it,
+      // because in a static export it reloads the page instead.
+      if (mine || pushed.current > 0) e.stopImmediatePropagation();
+      pushed.current = now;
+      if (now >= wanted) return; // our own history.go() after closing something
+      if (aboutRef.current) {
+        setAboutOpen(false);
+        if (now < wanted - 1 && latest.current.phase !== "idle") goHome();
+      } else if (latest.current.phase !== "idle") {
+        goHome();
+      }
+    };
+    // Capture phase: runs before the router's own listener on window.
+    window.addEventListener("popstate", onPop, { capture: true });
+    return () => window.removeEventListener("popstate", onPop, { capture: true });
+  }, [goHome]);
 
   const openCamera = () => {
     stop();
