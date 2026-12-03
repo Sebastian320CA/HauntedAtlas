@@ -68,6 +68,11 @@ export const STRINGS = {
     es: "Puede que se haya borrado de este navegador. Abre el PDF otra vez.",
   },
   "start.wholeTitle": { en: "Read the whole novel", es: "Leer la novela completa" },
+  "start.continueTitle": { en: "Continue reading", es: "Continuar con la lectura" },
+  "start.continueText": {
+    en: "{title}: page {n} of {total}, {pct}% read. Pick up where you left off.",
+    es: "{title}: página {n} de {total}, {pct}% leído. Sigue donde lo dejaste.",
+  },
   "start.wholeText": {
     en: "Open the complete {title} as a PDF and watch all {n} places light up, page by page.",
     es: "Abre {title} completo en PDF y mira encenderse sus {n} lugares, página por página.",
@@ -204,6 +209,9 @@ export const STRINGS = {
     es: "Esta página no nombra ningún lugar conocido. Prueba otra.",
   },
   "journey.stop": { en: "Stop the journey", es: "Detener el viaje" },
+  "journey.pause": { en: "Pause", es: "Pausar" },
+  "journey.previousLabel": { en: "Previous place", es: "Lugar anterior" },
+  "journey.nextLabel": { en: "Next place", es: "Lugar siguiente" },
   "journey.book": { en: "Journey through the book", es: "Viajar por el libro" },
   "journey.bookContinue": { en: "Continue through the book", es: "Seguir por el libro" },
   "journey.begin": { en: "Begin the journey", es: "Empezar el viaje" },
