@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
 import { useI18n } from "@/i18n";
 import type { Book } from "@/places";
 import { BookIcon, CameraIcon, LockIcon, UploadIcon } from "./icons";
@@ -13,10 +13,12 @@ interface Props {
   onUpload: (file: File) => void;
   onSample: (sample: SamplePage) => void;
   onWholeBook: (book: Book) => void;
+  /** Books already read, shown above the ways to start (the library shelf). */
+  shelf?: ReactNode;
 }
 
 /** First screen of the page panel: what this is, and the ways to give it a page or a book. */
-export default function StartPanel({ book, placeCount, onOpenCamera, onUpload, onSample, onWholeBook }: Props) {
+export default function StartPanel({ book, placeCount, onOpenCamera, onUpload, onSample, onWholeBook, shelf }: Props) {
   const fileInput = useRef<HTMLInputElement>(null);
   const { t, lang } = useI18n();
   const samples = book ? samplesFor(book.id) : [];
@@ -54,6 +56,8 @@ export default function StartPanel({ book, placeCount, onOpenCamera, onUpload, o
           }}
         />
       </div>
+
+      {shelf}
 
       {book && (
         <button
