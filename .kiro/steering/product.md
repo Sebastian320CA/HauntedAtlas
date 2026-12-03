@@ -21,4 +21,4 @@ book uses the gazetteer: world cities, countries, Colombian cities and Spanish-s
 - **The interface is bilingual (English and Spanish); project docs and the submission are in English.** Every interface text lives in `src/i18n/strings.ts` in both languages; never hard-code a sentence in a component. English is the default when the browser is not in Spanish.
 - **Degrade gracefully:** no camera, no speech support, or bad OCR must never leave a blank screen. Offer upload and show the text.
 - **Keep scope small.** Core: camera, photo or PDF, reading, place detection, globe, voice, three prepared books, two languages. Anything else is optional and must not risk the demo.
-- **Solo entry.** See `docs/TEAM.md`.
+- **Team of two.** See `docs/TEAM.md`. A script may use an API key on a developer machine (for example to make illustrations); the app never does.

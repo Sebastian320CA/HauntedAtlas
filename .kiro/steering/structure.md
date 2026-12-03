@@ -10,6 +10,7 @@ src/places      Book place lists, fuzzy matcher, gazetteer.
 src/map         MapLibre globe, style, markers, routes.
 src/journey     Guided tour logic (pure functions).
 src/narration   Text-to-speech.
+src/scenes       Page reading with pictures for sentences without places.
 src/ui          Components, stitch overlay, dialogs.
 src/i18n        English and Spanish interface strings.
 src/app         Next.js page and the app state machine.
