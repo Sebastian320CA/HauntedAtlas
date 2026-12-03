@@ -212,6 +212,19 @@ function reducer(state: State, action: Action): State {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/** Resolves at once when the page is visible, or when it becomes visible again. */
+const whenVisible = () =>
+  typeof document === "undefined" || !document.hidden
+    ? Promise.resolve()
+    : new Promise<void>((resolve) => {
+        const on = () => {
+          if (document.hidden) return;
+          document.removeEventListener("visibilitychange", on);
+          resolve();
+        };
+        document.addEventListener("visibilitychange", on);
+      });
+
 const noSubscribe = () => () => {};
 /** True in browsers with speech synthesis. False while prerendering, so hydration matches. */
 const useVoiceSupported = () =>
@@ -244,6 +257,12 @@ export default function HauntedAtlas() {
   const [mapElement, setMapElement] = useState<HTMLElement | null>(null);
   const [voiceOn, setVoiceOn] = useState(true);
   const [aboutOpen, setAboutOpen] = useState(false);
+  /** "book" while the whole book is read aloud (or paused in it): previous/next then turn pages. */
+  const [aloud, setAloud] = useState<"book" | null>(null);
+  /** Where the reading aloud is, to continue from the same sentence after a pause. */
+  const aloudAt = useRef<{ page: number; sentence: number } | null>(null);
+  /** Counts the times the page was hidden (screen off, other app), to repeat a cut sentence. */
+  const hiddenTimes = useRef(0);
   /** Bumped when the reader leaves a reading: a photo or PDF still being read is then dropped. */
   const leaves = useRef(0);
   const aboutRef = useRef(aboutOpen);
@@ -400,17 +419,57 @@ export default function HauntedAtlas() {
   }, []);
 
   const say = useCallback(async (sentence: string, token: number) => {
-    const n = narrator.current;
-    if (voice.current && n?.supported) await n.speak(speakable(sentence), voiceLanguage(sentence));
-    else await sleep(readingTime(sentence));
+    // Phones stop the browser's voice when the screen goes off or another app opens. Wait until the
+    // page is back, then say the sentence again, so nothing is skipped.
+    for (let tries = 0; tries < 5; tries++) {
+      await whenVisible();
+      if (token !== run.current) return false;
+      const before = hiddenTimes.current;
+      const n = narrator.current;
+      if (voice.current && n?.supported) await n.speak(speakable(sentence), voiceLanguage(sentence));
+      else await sleep(readingTime(sentence));
+      if (token !== run.current) return false;
+      if (hiddenTimes.current === before && !document.hidden) return true;
+    }
     return token === run.current;
   }, [voiceLanguage]);
+
+  // While something is read aloud: keep the screen on (Screen Wake Lock), and note when it is hidden.
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.hidden) hiddenTimes.current++;
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, []);
+  useEffect(() => {
+    if (!state.playing) return;
+    type Lock = { release: () => Promise<void> };
+    const nav = navigator as Navigator & { wakeLock?: { request: (type: "screen") => Promise<Lock> } };
+    if (!nav.wakeLock) return;
+    let lock: Lock | null = null;
+    let gone = false;
+    const take = () => {
+      if (gone || document.hidden) return;
+      nav.wakeLock!.request("screen").then((l) => (gone ? void l.release() : (lock = l)), () => {});
+    };
+    // The browser drops the lock when the page is hidden; take it again when the reader comes back.
+    const onVisibility = () => !document.hidden && take();
+    take();
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      gone = true;
+      document.removeEventListener("visibilitychange", onVisibility);
+      void lock?.release().catch(() => {});
+    };
+  }, [state.playing]);
 
   const play = useCallback(
     async (from = 0) => {
       const token = ++run.current;
       narrator.current?.stop();
       setScene(null);
+      setAloud(null);
       const steps = latest.current.tour;
       if (steps.length === 0) return;
       dispatch({ type: "playing", playing: true });
@@ -437,46 +496,93 @@ export default function HauntedAtlas() {
     [say, tr],
   );
 
-  /** Reads the whole page sentence by sentence: places fly the globe, the rest shows a picture. */
+  /**
+   * Reads one page aloud, sentence by sentence, from `fromSentence`: places fly the globe; the other
+   * sentences show their picture (or, with `cards`, the sentence as a card). False if it was stopped.
+   */
+  const readPageAloud = useCallback(
+    async (pageIndex: number, token: number, fromSentence = 0, cards = true) => {
+      const s0 = latest.current;
+      const pg = s0.reading?.pages[pageIndex];
+      if (!s0.reading || !pg) return token === run.current;
+      const steps = pageTour(s0.reading, pageIndex);
+      dispatch({ type: "tour", kind: "page", tour: steps });
+      latest.current = { ...latest.current, tour: steps, tourKind: "page", active: null };
+      dispatch({ type: "playing", playing: true });
+      const own = getBook(s0.bookId)?.language;
+      const sentences = pageSentences(pg.text, pg.matches);
+      for (let k = Math.max(0, fromSentence); k < sentences.length; k++) {
+        const sentence = sentences[k];
+        if (token !== run.current) return false;
+        aloudAt.current = { page: pageIndex, sentence: k };
+        const stepIndex = steps.findIndex((st) => sentence.matchIndexes.includes(st.matchIndex));
+        if (stepIndex >= 0) {
+          setScene(null);
+          dispatch({ type: "active", index: stepIndex });
+          await mapRef.current?.flyTo(steps[stepIndex].place);
+          if (token !== run.current) return false;
+        } else if (isIllustratable(sentence)) {
+          const mine = manifestRef.current?.bookId === s0.bookId ? manifestRef.current : null;
+          const found = pickIllustration(mine, pg.number, pg.text, sentence.start);
+          if (found || cards)
+            setScene({
+              image: found ? illustrationUrl(s0.bookId, found.image) : undefined,
+              alt: found?.alt,
+              sentence: sentence.text,
+              lang: own ?? guessLanguage(sentence.text),
+            });
+          else setScene(null);
+        } else {
+          setScene(null);
+        }
+        if (!(await say(sentence.text, token))) return false;
+        await sleep(250);
+      }
+      return token === run.current;
+    },
+    [say],
+  );
+
+  /** "Read the page, illustrated": this page only. */
   const playPage = useCallback(async () => {
     const token = ++run.current;
     narrator.current?.stop();
-    const s0 = latest.current;
-    const pg = s0.reading?.pages[s0.pageIndex];
-    if (!s0.reading || !pg) return;
-    const steps = pageTour(s0.reading, s0.pageIndex);
-    dispatch({ type: "tour", kind: "page", tour: steps });
-    latest.current = { ...latest.current, tour: steps, tourKind: "page", active: null };
-    dispatch({ type: "playing", playing: true });
-    const own = getBook(s0.bookId)?.language;
-    for (const sentence of pageSentences(pg.text, pg.matches)) {
-      if (token !== run.current) return;
-      const stepIndex = steps.findIndex((st) => sentence.matchIndexes.includes(st.matchIndex));
-      if (stepIndex >= 0) {
-        setScene(null);
-        dispatch({ type: "active", index: stepIndex });
-        await mapRef.current?.flyTo(steps[stepIndex].place);
-        if (token !== run.current) return;
-      } else if (isIllustratable(sentence)) {
-        const mine = manifestRef.current?.bookId === s0.bookId ? manifestRef.current : null;
-        const found = pickIllustration(mine, pg.number, pg.text, sentence.start);
-        setScene({
-          image: found ? illustrationUrl(s0.bookId, found.image) : undefined,
-          alt: found?.alt,
-          sentence: sentence.text,
-          lang: own ?? guessLanguage(sentence.text),
-        });
-      } else {
-        setScene(null);
-      }
-      if (!(await say(sentence.text, token))) return;
-      await sleep(250);
-    }
-    if (token === run.current) {
+    setAloud(null);
+    const done = await readPageAloud(latest.current.pageIndex, token);
+    if (done) {
       setScene(null);
       dispatch({ type: "playing", playing: false });
     }
-  }, [say]);
+  }, [readPageAloud]);
+
+  /** Reads the whole book aloud from a page (and a sentence on it), turning pages by itself. */
+  const playBook = useCallback(
+    async (fromPage: number, fromSentence = 0) => {
+      const token = ++run.current;
+      narrator.current?.stop();
+      setScene(null);
+      const pages = latest.current.reading?.pages ?? [];
+      const start = Math.max(0, Math.min(pages.length - 1, fromPage));
+      setAloud("book");
+      for (let i = start; i < pages.length; i++) {
+        if (token !== run.current) return;
+        if (i !== latest.current.pageIndex) {
+          dispatch({ type: "page", index: i });
+          latest.current = { ...latest.current, pageIndex: i };
+          panel.current?.querySelector("#transcript-title")?.scrollIntoView({ block: "start", behavior: "smooth" });
+        }
+        setAnnounce(tr("say.readingPage", { n: pages[i].number }));
+        if (!(await readPageAloud(i, token, i === start ? fromSentence : 0, false))) return;
+      }
+      if (token === run.current) {
+        setScene(null);
+        setAloud(null);
+        aloudAt.current = null;
+        dispatch({ type: "playing", playing: false });
+      }
+    },
+    [readPageAloud, tr],
+  );
 
   const select = useCallback(async (stepIndex: number) => {
     const token = ++run.current;
@@ -773,6 +879,7 @@ export default function HauntedAtlas() {
   /** Back to the start screen from any screen: stops the voice, the camera and any reading. */
   const goHome = useCallback(() => {
     leaves.current++;
+    setAloud(null);
     stop();
     readingAbort.current?.abort();
     dispatch({ type: "home" });
@@ -856,6 +963,7 @@ export default function HauntedAtlas() {
   );
 
   const changeBook = (bookId: string) => {
+    setAloud(null);
     if (bookId.startsWith(SAVED)) {
       void openSaved(bookId.slice(SAVED.length));
       return;
@@ -917,13 +1025,33 @@ export default function HauntedAtlas() {
   /** Previous or next place of the journey. Keeps playing if it was playing; otherwise shows just that place. */
   const stepBy = (delta: 1 | -1) => {
     const s = latest.current;
+    if (aloud === "book") {
+      const target = s.pageIndex + delta;
+      if (!s.reading || target < 0 || target >= s.reading.pages.length) return;
+      if (s.playing) void playBook(target);
+      else {
+        aloudAt.current = { page: target, sentence: 0 };
+        goToPage(target);
+      }
+      return;
+    }
     if (s.tour.length === 0) return;
     const target = Math.max(0, Math.min(s.tour.length - 1, (s.active ?? -1) + delta));
     if (s.playing) void play(target);
     else void select(target);
   };
-  const canStepBack = state.active !== null && state.active > 0;
-  const canStepOn = state.tour.length > 0 && (state.active === null || state.active < state.tour.length - 1);
+  const pageCount = reading?.pages.length ?? 0;
+  const canStepBack = aloud === "book" ? state.pageIndex > 0 : state.active !== null && state.active > 0;
+  const canStepOn =
+    aloud === "book"
+      ? state.pageIndex < pageCount - 1
+      : state.tour.length > 0 && (state.active === null || state.active < state.tour.length - 1);
+  const showTransport = aloud === "book" || (state.tour.length > 0 && (state.playing || state.active !== null));
+  /** Continue reading the book aloud: from the sentence where it paused, or from the top of this page. */
+  const continueBook = () => {
+    const at = aloudAt.current;
+    void playBook(state.pageIndex, at && at.page === state.pageIndex ? at.sentence : 0);
+  };
 
   // The whole novel of this book, if the reader opened it before: the start screen continues it.
   const fullBookFile = book ? `${book.title}.pdf|` : null;
@@ -1200,14 +1328,14 @@ export default function HauntedAtlas() {
               {(hasJourney || canReadPage) && (
                 <div className="flex flex-wrap items-center gap-2">
                   <div className="flex items-center gap-1.5">
-                  {state.tour.length > 0 && (state.playing || state.active !== null) && (
+                  {showTransport && (
                     <button
                       type="button"
                       className="btn-quill !px-3"
                       onClick={() => stepBy(-1)}
                       disabled={!canStepBack}
-                      aria-label={t("journey.previousLabel")}
-                      title={t("journey.previousLabel")}
+                      aria-label={aloud === "book" ? t("journey.previousPage") : t("journey.previousLabel")}
+                      title={aloud === "book" ? t("journey.previousPage") : t("journey.previousLabel")}
                     >
                       <SkipIcon dir="previous" size={18} />
                     </button>
@@ -1215,6 +1343,10 @@ export default function HauntedAtlas() {
                   {state.playing ? (
                     <button type="button" className="btn-wax" onClick={stop}>
                       <PauseIcon /> {t("journey.pause")}
+                    </button>
+                  ) : aloud === "book" ? (
+                    <button type="button" className="btn-wax" onClick={continueBook}>
+                      <PlayIcon /> {t("journey.keepReading")}
                     </button>
                   ) : hasJourney ? (
                     <button type="button" className="btn-wax" onClick={() => startJourney(isBook ? "book" : "page")}>
@@ -1228,14 +1360,14 @@ export default function HauntedAtlas() {
                           : t("journey.continue")}
                     </button>
                   ) : null}
-                  {state.tour.length > 0 && (state.playing || state.active !== null) && (
+                  {showTransport && (
                     <button
                       type="button"
                       className="btn-quill !px-3"
                       onClick={() => stepBy(1)}
                       disabled={!canStepOn}
-                      aria-label={t("journey.nextLabel")}
-                      title={t("journey.nextLabel")}
+                      aria-label={aloud === "book" ? t("journey.nextPage") : t("journey.nextLabel")}
+                      title={aloud === "book" ? t("journey.nextPage") : t("journey.nextLabel")}
                     >
                       <SkipIcon dir="next" size={18} />
                     </button>
@@ -1246,9 +1378,9 @@ export default function HauntedAtlas() {
                       <PlayIcon size={16} /> {t("journey.readPage")}
                     </button>
                   )}
-                  {isBook && !state.playing && pageSteps.length > 0 && (
-                    <button type="button" className="btn-quill" onClick={() => startJourney("page")}>
-                      <PlayIcon size={16} /> {t("journey.thisPage")}
+                  {isBook && !state.playing && aloud !== "book" && (
+                    <button type="button" className="btn-quill" onClick={() => void playBook(state.pageIndex)}>
+                      <BookIcon size={16} /> {t("journey.readBook")}
                     </button>
                   )}
                   <button
