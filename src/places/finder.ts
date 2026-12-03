@@ -101,6 +101,15 @@ const exactMatcherFor = (book: Book) => {
   return m;
 };
 
+/**
+ * For a whole book (a PDF): a prepared book only when its own names (title, characters) appear.
+ * Shared places alone are not enough: a history of Europe names London, Vienna and Varna too.
+ */
+export function detectWholeBook(text: string, books: Book[] = BOOKS): BookGuess | undefined {
+  const guess = detectBook(text, books);
+  return guess && guess.signatures >= 1 ? guess : undefined;
+}
+
 export function detectBook(text: string, books: Book[] = BOOKS): BookGuess | undefined {
   if (typeof text !== "string" || text.length < 40) return undefined;
   const norm = ` ${normalize(text)} `;

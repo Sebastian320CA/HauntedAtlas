@@ -7,6 +7,7 @@ export const STRINGS = {
   "app.tagline": { en: "A living map for printed books", es: "Un mapa vivo para libros impresos" },
   "app.home": { en: "Haunted Atlas, home", es: "Haunted Atlas, inicio" },
   "header.book": { en: "Book", es: "Libro" },
+  "header.myBooks": { en: "My books", es: "Mis libros" },
   "header.anyBook": { en: "Any book", es: "Cualquier libro" },
   "header.about": { en: "About", es: "Acerca de" },
   "header.aboutLabel": { en: "About and credits", es: "Acerca de y créditos" },

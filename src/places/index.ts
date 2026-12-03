@@ -1,4 +1,4 @@
-export { createPlaceFinder, detectBook, ANY_BOOK, GAZETTEER, MAJOR_CITIES, type BookGuess } from "./finder";
+export { createPlaceFinder, detectBook, detectWholeBook, ANY_BOOK, GAZETTEER, MAJOR_CITIES, type BookGuess } from "./finder";
 export { BOOKS, DRACULA, EIGHTY_DAYS, MARIA, getBook, type Book } from "./books";
 export { createMatcher, resolveOverlaps } from "./matcher";
 export { normalize, tokenize, editDistance, similarity } from "./normalize";
