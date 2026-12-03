@@ -1,13 +1,13 @@
 # Devpost submission draft
 
-Everything here must be reviewed and rewritten in your own words where marked. This is a solo entry. Judges score the
+Everything here must be reviewed and rewritten in your own words where marked. Team of two: Sebastian Cetina (Representative) and Daimerson Avila. Judges score the
 social post on original thoughts, so write that one yourself.
 
 ## Basics
 - **Name:** Haunted Atlas
 - **Tagline:** Point your camera at a printed page, or open a whole book. The places in it come alive on a globe.
 - **Category:** Frankenstein
-- **Bonus categories:** Best Student Project (only if you are a student: LinkedIn, student
+- **Bonus categories:** Best Student Project (only if every member is a student: LinkedIn, student
   email, year and degree, school name), Blog post, Social Blitz.
 - **App URL:** https://haunted-atlas.vercel.app (no login needed)
 - **Repository:** https://github.com/Sebastian320CA/PATCHWORK
@@ -46,7 +46,7 @@ interface: the thread with its cross-stitches is how you see the parts joined.
 Students reading set books, readers of historical and travel fiction, teachers showing a class the
 geography of a story, and anyone who still reads on paper.
 
-### How it was built
+### How we built it
 - Next.js 16 static export, React 19, TypeScript, Tailwind CSS 4.
 - Tesseract.js (LSTM, English and Spanish) running in the browser with every file self-hosted.
 - MapLibre GL with an inline style built from Natural Earth GeoJSON: no tiles, no keys.
@@ -70,13 +70,13 @@ covering the text, label collisions, OCR assets that must not be gzipped twice._
 _Your words. Facts: OCR + matching ~1.5 s per page in the browser at 93-95% confidence (English and
 Spanish); all 11 sample pages and the 3 whole novels pass end-to-end tests; nothing is uploaded._
 
-### What I learned / What's next
+### What we learned / What's next
 _Your words. Ideas for next: more prepared books (Frankenstein, Don Quijote), more languages
 (Portuguese, French), a classroom mode that shares a class atlas._
 
 ## How Kiro was used
 Base this on `docs/kiro-log.md`, which has dated, concrete entries. Structure:
-- **Surfaces:** Kiro Web (all of this build). _Add IDE or CLI only if you really used them._
+- **Surfaces:** Kiro Web (Sebastian). _Daimerson: add the Kiro surface and features you used, and how they differed._
 - **Spec-driven development:** five specs in `.kiro/specs`, written before the code (the fourth,
   `books-and-globe`, came from the goal of reading whole PDFs; the fifth, `spanish-colombia`,
   from the wish to read Colombian books); seven
@@ -108,7 +108,7 @@ Base this on `docs/kiro-log.md`, which has dated, concrete entries. Structure:
 
 No copyrighted music. Record the screen on the device you show.
 
-## Social post (write it yourself)
+## Social post (write it yourselves)
 Must start with `#KiroweenHackathon26`, be posted during the submission period, and say your
 favorite thing about Kiro and how it changed how you work. Ideas to pick from, in your own voice:
 specs before code, a property test finding a bug you would have missed, or seeing your UI through

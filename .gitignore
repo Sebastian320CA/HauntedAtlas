@@ -23,3 +23,7 @@ next-env.d.ts
 /public/ocr/
 /public/maplibre/
 /public/pdf/
+
+# editor files
+/.idea/
+/.vscode/

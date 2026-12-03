@@ -151,3 +151,9 @@ bands so the edge fades, the sunlit side is slightly warmer, and the gazetteer's
 the sun has set. It redraws every minute. A property test checks that the sun is at the horizon
 along the whole edge for any date; a hand-written test was wrong at first (23:00 UTC is already
 morning in Tokyo), which the test run caught.
+
+**2026-12-03 · Daimerson · PR #11 · Voice per sentence and illustrated reading**
+Daimerson added a narrator that picks the voice for each sentence by its language (es-CO first),
+a voice picker, and a "read the page with illustrations" mode (`src/scenes`) for sentences with no
+place, with a script that makes the pictures once on a developer machine. 8 new tests (105 in all).
+_Daimerson: add which Kiro surface and features you used for this, and what happened._
