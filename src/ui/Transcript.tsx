@@ -9,10 +9,12 @@ interface Props {
   onSelect: (matchIndex: number) => void;
   /** Name to show on hover (localized). */
   titleFor?: (place: Place) => string;
+  /** Language of the text, for screen readers. */
+  lang?: string;
 }
 
 /** The text read from the page, with every place a button. */
-export default function Transcript({ text, matches, activeMatch, onSelect, titleFor }: Props) {
+export default function Transcript({ text, matches, activeMatch, onSelect, titleFor, lang = "en" }: Props) {
   const parts: React.ReactNode[] = [];
   let cursor = 0;
   matches.forEach((m, i) => {
@@ -37,7 +39,7 @@ export default function Transcript({ text, matches, activeMatch, onSelect, title
   if (cursor < text.length) parts.push(<Fragment key="end">{text.slice(cursor)}</Fragment>);
 
   return (
-    <div className="paper-inset whitespace-pre-line rounded-lg px-5 py-4 text-[1.12rem] leading-[1.7] text-sepia" lang="en">
+    <div className="paper-inset whitespace-pre-line rounded-lg px-5 py-4 text-[1.12rem] leading-[1.7] text-sepia" lang={lang}>
       {parts}
     </div>
   );

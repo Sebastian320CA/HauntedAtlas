@@ -161,4 +161,17 @@ export interface Narrator {
   /** Resolves when speaking ends, fails or is stopped. Never rejects. `lang` is a BCP 47 tag ("en", "es"). */
   speak(text: string, lang?: string): Promise<void>;
   stop(): void;
+  /** Voices of the browser for a language ("en", "es"). Optional: only the real narrator has them. */
+  voices?(lang: string): NarratorVoice[];
+  /** Id of the voice the user chose for the language, or null for the automatic choice. */
+  selectedVoice?(lang: string): string | null;
+  /** Remembers the user's voice for the language. `null` goes back to the automatic choice. */
+  setVoice?(lang: string, id: string | null): void;
+}
+
+export interface NarratorVoice {
+  id: string;
+  name: string;
+  /** BCP 47 tag, e.g. "es-CO". */
+  lang: string;
 }

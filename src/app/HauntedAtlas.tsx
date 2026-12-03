@@ -18,6 +18,7 @@ import {
 } from "@/journey";
 import { translate, useI18n, type Lang, type StringKey } from "@/i18n";
 import { createSpeechNarrator } from "@/narration";
+import { illustrationUrl, isIllustratable, loadManifest, pageSentences, pickIllustration, type IllustrationManifest } from "@/scenes";
 import { ANY_BOOK, BOOKS, createPlaceFinder, detectBook, GAZETTEER, getBook, localizePlace, type Book } from "@/places";
 import AboutDialog from "@/ui/AboutDialog";
 import BookNavigator, { nextPageWithPlaces } from "@/ui/BookNavigator";
@@ -25,11 +26,13 @@ import CameraView from "@/ui/CameraView";
 import NativeCameraInput from "@/ui/NativeCameraInput";
 import { BookIcon, CameraIcon, EyeIcon, InfoIcon, MuteIcon, PlayIcon, ResetIcon, Sigil, StopIcon, UploadIcon, VoiceIcon } from "@/ui/icons";
 import PlaceCard from "@/ui/PlaceCard";
+import SceneOverlay, { type SceneView } from "@/ui/SceneOverlay";
 import ReadingProgress, { type BookProgress } from "@/ui/ReadingProgress";
 import type { SamplePage } from "@/ui/samples";
 import StartPanel from "@/ui/StartPanel";
 import StartupGuard from "@/ui/StartupGuard";
 import StitchOverlay from "@/ui/StitchOverlay";
+import VoicePicker from "@/ui/VoicePicker";
 import Transcript from "@/ui/Transcript";
 
 const AtlasMap = dynamic(() => import("@/map/AtlasMap"), { ssr: false });
@@ -231,6 +234,8 @@ export default function HauntedAtlas() {
   const [voiceOn, setVoiceOn] = useState(true);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [announce, setAnnounce] = useState("");
+  const [scene, setScene] = useState<SceneView | null>(null);
+  const [manifest, setManifest] = useState<IllustrationManifest | null>(null);
   const { t, lang, setLang } = useI18n();
   const langRef = useRef<Lang>(lang);
   /** Translation for messages produced inside async callbacks (uses the current language). */
@@ -248,6 +253,7 @@ export default function HauntedAtlas() {
   const readingAbort = useRef<AbortController | null>(null);
   const latest = useRef(state);
   const voice = useRef(voiceOn);
+  const manifestRef = useRef<IllustrationManifest | null>(null);
   const mapRef = useRef<MapController | null>(null);
   const panel = useRef<HTMLDivElement>(null);
   const uploadInput = useRef<HTMLInputElement>(null);
@@ -258,6 +264,7 @@ export default function HauntedAtlas() {
     voice.current = voiceOn;
     mapRef.current = map;
     langRef.current = lang;
+    manifestRef.current = manifest;
   });
 
   useEffect(() => {
@@ -275,6 +282,16 @@ export default function HauntedAtlas() {
 
   const book = getBook(state.bookId);
   const prepared = !!book;
+
+  // Pictures made beforehand for this book (public/illustrations/<book>/index.json), if any.
+  useEffect(() => {
+    let cancelled = false;
+    const loading = state.bookId === ANY_BOOK ? Promise.resolve(null) : loadManifest(state.bookId);
+    void loading.then((m) => !cancelled && setManifest(m));
+    return () => {
+      cancelled = true;
+    };
+  }, [state.bookId]);
   const reading = state.reading;
   const isBook = reading?.kind === "book";
 
@@ -326,6 +343,7 @@ export default function HauntedAtlas() {
   const stop = useCallback(() => {
     run.current++;
     narrator.current?.stop();
+    setScene(null);
     dispatch({ type: "playing", playing: false });
   }, []);
 
@@ -349,6 +367,7 @@ export default function HauntedAtlas() {
     async (from = 0) => {
       const token = ++run.current;
       narrator.current?.stop();
+      setScene(null);
       const steps = latest.current.tour;
       if (steps.length === 0) return;
       dispatch({ type: "playing", playing: true });
@@ -375,9 +394,51 @@ export default function HauntedAtlas() {
     [say, tr],
   );
 
+  /** Reads the whole page sentence by sentence: places fly the globe, the rest shows a picture. */
+  const playPage = useCallback(async () => {
+    const token = ++run.current;
+    narrator.current?.stop();
+    const s0 = latest.current;
+    const pg = s0.reading?.pages[s0.pageIndex];
+    if (!s0.reading || !pg) return;
+    const steps = pageTour(s0.reading, s0.pageIndex);
+    dispatch({ type: "tour", kind: "page", tour: steps });
+    latest.current = { ...latest.current, tour: steps, tourKind: "page", active: null };
+    dispatch({ type: "playing", playing: true });
+    const own = getBook(s0.bookId)?.language;
+    for (const sentence of pageSentences(pg.text, pg.matches)) {
+      if (token !== run.current) return;
+      const stepIndex = steps.findIndex((st) => sentence.matchIndexes.includes(st.matchIndex));
+      if (stepIndex >= 0) {
+        setScene(null);
+        dispatch({ type: "active", index: stepIndex });
+        await mapRef.current?.flyTo(steps[stepIndex].place);
+        if (token !== run.current) return;
+      } else if (isIllustratable(sentence)) {
+        const mine = manifestRef.current?.bookId === s0.bookId ? manifestRef.current : null;
+        const found = pickIllustration(mine, pg.number, pg.text, sentence.start);
+        setScene({
+          image: found ? illustrationUrl(s0.bookId, found.image) : undefined,
+          alt: found?.alt,
+          sentence: sentence.text,
+          lang: own ?? guessLanguage(sentence.text),
+        });
+      } else {
+        setScene(null);
+      }
+      if (!(await say(sentence.text, token))) return;
+      await sleep(250);
+    }
+    if (token === run.current) {
+      setScene(null);
+      dispatch({ type: "playing", playing: false });
+    }
+  }, [say]);
+
   const select = useCallback(async (stepIndex: number) => {
     const token = ++run.current;
     narrator.current?.stop();
+    setScene(null);
     dispatch({ type: "playing", playing: false });
     dispatch({ type: "active", index: stepIndex });
     const step = latest.current.tour[stepIndex];
@@ -664,6 +725,12 @@ export default function HauntedAtlas() {
   const activePages =
     isBook && activeStep ? bookIndex.find((e) => e.place.id === activeStep.place.id)?.pageIndexes.map((i) => reading!.pages[i].number) : undefined;
 
+  const hasJourney = isBook ? bookTour.length > 0 : pageSteps.length > 0;
+  const canReadPage = !!page && page.text.trim().length >= 40;
+  const textLang = book?.language ?? (page ? guessLanguage(page.text) : lang);
+
+  const getNarrator = useCallback(() => narrator.current, []);
+
   const startJourney = (kind: "page" | "book") => {
     const tour = kind === "book" ? bookTour : pageSteps;
     if (state.tourKind !== kind) {
@@ -733,6 +800,7 @@ export default function HauntedAtlas() {
         {/* Map */}
         <section className="atlas-space sticky top-0 z-20 h-[44dvh] min-h-[260px] border-b border-gold/25 lg:relative lg:order-2 lg:h-auto lg:border-b-0" aria-label={t("atlas.region")}>
           <AtlasMap onReady={onMapReady} onSelect={onMapSelect} cityLights={CITY_LIGHTS} />
+          {scene && <SceneOverlay key={`${scene.image ?? ""}|${scene.sentence}`} scene={scene} onClose={() => setScene(null)} />}
           <div className="absolute left-2.5 top-2.5 z-10 max-w-[calc(100%-1.25rem)] rounded-lg border border-gold/30 bg-ink/80 px-3 py-2 backdrop-blur-md sm:left-4 sm:top-4 sm:px-3.5 sm:py-2.5">
             <p className="hidden font-caps text-[0.78rem] tracking-[0.14em] text-mist sm:block">
               {book ? t("atlas.of", { title: book.title }) : t("atlas.ofAny")}
@@ -904,13 +972,13 @@ export default function HauntedAtlas() {
               )}
 
               {/* Journey controls */}
-              {(isBook ? bookTour.length > 0 : pageSteps.length > 0) && (
+              {(hasJourney || canReadPage) && (
                 <div className="flex flex-wrap items-center gap-2">
                   {state.playing ? (
                     <button type="button" className="btn-wax" onClick={stop}>
                       <StopIcon /> {t("journey.stop")}
                     </button>
-                  ) : (
+                  ) : hasJourney ? (
                     <button type="button" className="btn-wax" onClick={() => startJourney(isBook ? "book" : "page")}>
                       <PlayIcon />{" "}
                       {isBook
@@ -920,6 +988,11 @@ export default function HauntedAtlas() {
                         : state.active === null
                           ? t("journey.begin")
                           : t("journey.continue")}
+                    </button>
+                  ) : null}
+                  {!state.playing && canReadPage && (
+                    <button type="button" className={hasJourney ? "btn-quill" : "btn-wax"} onClick={() => void playPage()}>
+                      <PlayIcon size={16} /> {t("journey.readPage")}
                     </button>
                   )}
                   {isBook && !state.playing && pageSteps.length > 0 && (
@@ -941,6 +1014,7 @@ export default function HauntedAtlas() {
                     {voiceOn && voiceSupported ? <VoiceIcon /> : <MuteIcon />}
                     {voiceSupported ? (voiceOn ? t("journey.voiceOn") : t("journey.voiceOff")) : t("journey.noVoice")}
                   </button>
+                  {voiceSupported && voiceOn && <VoicePicker getNarrator={getNarrator} lang={textLang} />}
                   {activeStep && (
                     <span className="font-caps text-sm tracking-wider text-sepia-2">
                       {t("journey.step", { i: state.active! + 1, n: state.tour.length })}
@@ -981,6 +1055,7 @@ export default function HauntedAtlas() {
                   matches={page.matches}
                   activeMatch={activeMatch}
                   titleFor={(p) => L(p).name}
+                  lang={textLang}
                   onSelect={(matchIndex) => {
                     const id = page.matches[matchIndex]?.place.id;
                     if (id) selectOnPage(id, state.pageIndex);
@@ -1031,7 +1106,7 @@ export default function HauntedAtlas() {
         </aside>
       </main>
 
-      <StitchOverlay map={map} mapElement={mapElement} place={activeStep?.place ?? null} />
+      <StitchOverlay map={map} mapElement={mapElement} place={scene ? null : (activeStep?.place ?? null)} />
       <AboutDialog open={aboutOpen} onClose={() => setAboutOpen(false)} />
       <StartupGuard />
     </div>
