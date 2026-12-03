@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createMockNarrator, createSpeechNarrator, pickVoice } from "./index";
+import fc from "fast-check";
+import { chunkForSpeech, createMockNarrator, createSpeechNarrator, pickVoice } from "./index";
 
 describe("pickVoice", () => {
   it("prefers British English, then any English", () => {
@@ -71,5 +72,26 @@ describe("pickVoice prefers a Latin American voice over a US one", () => {
     ];
     expect(pickVoice(voices, "es")?.name).toBe("Voz latina");
     expect(pickVoice(voices.slice(0, 2), "es")?.lang).toBe("es-US");
+  });
+});
+
+describe("chunkForSpeech", () => {
+  it("keeps short text whole and cuts long text at a comma", () => {
+    expect(chunkForSpeech("Era yo niño aún.")).toEqual(["Era yo niño aún."]);
+    const long = "Era yo niño aún cuando me alejaron de la casa paterna para que diera principio a mis estudios, en el colegio del doctor Lorenzo María Lleras, establecido en Bogotá hacía pocos años, y famoso en toda la República por aquel tiempo.";
+    const parts = chunkForSpeech(long);
+    expect(parts.length).toBeGreaterThan(1);
+    expect(parts[0].endsWith(",")).toBe(true);
+  });
+
+  it("never loses words and never makes a piece longer than the limit", () => {
+    fc.assert(
+      fc.property(fc.array(fc.stringMatching(/^[a-zá]{1,12}[,;]?$/), { maxLength: 120 }), (words) => {
+        const text = words.join(" ");
+        const parts = chunkForSpeech(text, 60);
+        expect(parts.join(" ")).toBe(text.replace(/\s+/g, " ").trim());
+        for (const p of parts) expect(p.length).toBeLessThanOrEqual(60);
+      }),
+    );
   });
 });

@@ -426,8 +426,14 @@ export default function HauntedAtlas() {
       if (token !== run.current) return false;
       const before = hiddenTimes.current;
       const n = narrator.current;
-      if (voice.current && n?.supported) await n.speak(speakable(sentence), voiceLanguage(sentence));
-      else await sleep(readingTime(sentence));
+      const t0 = Date.now();
+      try {
+        if (voice.current && n?.supported) await n.speak(speakable(sentence), voiceLanguage(sentence));
+        else await sleep(readingTime(sentence));
+      } catch {
+        // A voice that fails must not stop the book: give the sentence its reading time instead.
+        await sleep(Math.max(0, readingTime(sentence) - (Date.now() - t0)));
+      }
       if (token !== run.current) return false;
       if (hiddenTimes.current === before && !document.hidden) return true;
     }
