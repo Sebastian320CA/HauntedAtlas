@@ -17,7 +17,7 @@ import {
   type TourStep,
 } from "@/journey";
 import { translate, useI18n, type Lang, type StringKey } from "@/i18n";
-import { bookTitle, createLibrary } from "@/library";
+import { bookTitle, createLibrary, progressPercent } from "@/library";
 import { createSpeechNarrator } from "@/narration";
 import { illustrationUrl, isIllustratable, loadManifest, pageSentences, pickIllustration, type IllustrationManifest } from "@/scenes";
 import { ANY_BOOK, BOOKS, createPlaceFinder, detectBook, GAZETTEER, getBook, localizePlace, type Book } from "@/places";
@@ -26,7 +26,7 @@ import BookNavigator, { nextPageWithPlaces } from "@/ui/BookNavigator";
 import CameraView from "@/ui/CameraView";
 import LibraryShelf from "@/ui/LibraryShelf";
 import NativeCameraInput from "@/ui/NativeCameraInput";
-import { BookIcon, CameraIcon, EyeIcon, InfoIcon, MuteIcon, PlayIcon, ResetIcon, Sigil, StopIcon, UploadIcon, VoiceIcon } from "@/ui/icons";
+import { BookIcon, CameraIcon, EyeIcon, PauseIcon, SkipIcon, InfoIcon, MuteIcon, PlayIcon, ResetIcon, Sigil, UploadIcon, VoiceIcon } from "@/ui/icons";
 import PlaceCard from "@/ui/PlaceCard";
 import SceneOverlay, { type SceneView } from "@/ui/SceneOverlay";
 import ReadingProgress, { type BookProgress } from "@/ui/ReadingProgress";
@@ -824,6 +824,22 @@ export default function HauntedAtlas() {
 
   const getNarrator = useCallback(() => narrator.current, []);
 
+  /** Previous or next place of the journey. Keeps playing if it was playing; otherwise shows just that place. */
+  const stepBy = (delta: 1 | -1) => {
+    const s = latest.current;
+    if (s.tour.length === 0) return;
+    const target = Math.max(0, Math.min(s.tour.length - 1, (s.active ?? -1) + delta));
+    if (s.playing) void play(target);
+    else void select(target);
+  };
+  const canStepBack = state.active !== null && state.active > 0;
+  const canStepOn = state.tour.length > 0 && (state.active === null || state.active < state.tour.length - 1);
+
+  // The whole novel of this book, if the reader opened it before: the start screen continues it.
+  const fullBookFile = book ? `${book.title}.pdf|` : null;
+  const savedFullBook = fullBookFile ? shelf.entries.find((e) => e.bookId === book!.id && e.id.startsWith(fullBookFile)) : undefined;
+  const otherShelf = savedFullBook ? shelf.entries.filter((e) => e.id !== savedFullBook.id) : shelf.entries;
+
   const startJourney = (kind: "page" | "book") => {
     const tour = kind === "book" ? bookTour : pageSteps;
     if (state.tourKind !== kind) {
@@ -976,8 +992,18 @@ export default function HauntedAtlas() {
               onUpload={(f) => void readFile(f)}
               onSample={(s) => void readSample(s)}
               onWholeBook={(b) => void readWholeBook(b)}
+              resume={
+                savedFullBook
+                  ? {
+                      page: savedFullBook.lastPageIndex + 1,
+                      total: savedFullBook.totalPages,
+                      pct: progressPercent(savedFullBook),
+                      onResume: () => void openSaved(savedFullBook.id),
+                    }
+                  : undefined
+              }
               shelf={
-                <LibraryShelf entries={shelf.entries} persistent={shelf.persistent} onOpen={(id) => void openSaved(id)} onRemove={(id) => void removeSaved(id)} />
+                <LibraryShelf entries={otherShelf} persistent={shelf.persistent} onOpen={(id) => void openSaved(id)} onRemove={(id) => void removeSaved(id)} />
               }
             />
           )}
@@ -1070,9 +1096,22 @@ export default function HauntedAtlas() {
               {/* Journey controls */}
               {(hasJourney || canReadPage) && (
                 <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex items-center gap-1.5">
+                  {state.tour.length > 0 && (state.playing || state.active !== null) && (
+                    <button
+                      type="button"
+                      className="btn-quill !px-3"
+                      onClick={() => stepBy(-1)}
+                      disabled={!canStepBack}
+                      aria-label={t("journey.previousLabel")}
+                      title={t("journey.previousLabel")}
+                    >
+                      <SkipIcon dir="previous" size={18} />
+                    </button>
+                  )}
                   {state.playing ? (
                     <button type="button" className="btn-wax" onClick={stop}>
-                      <StopIcon /> {t("journey.stop")}
+                      <PauseIcon /> {t("journey.pause")}
                     </button>
                   ) : hasJourney ? (
                     <button type="button" className="btn-wax" onClick={() => startJourney(isBook ? "book" : "page")}>
@@ -1086,6 +1125,19 @@ export default function HauntedAtlas() {
                           : t("journey.continue")}
                     </button>
                   ) : null}
+                  {state.tour.length > 0 && (state.playing || state.active !== null) && (
+                    <button
+                      type="button"
+                      className="btn-quill !px-3"
+                      onClick={() => stepBy(1)}
+                      disabled={!canStepOn}
+                      aria-label={t("journey.nextLabel")}
+                      title={t("journey.nextLabel")}
+                    >
+                      <SkipIcon dir="next" size={18} />
+                    </button>
+                  )}
+                  </div>
                   {!state.playing && canReadPage && (
                     <button type="button" className={hasJourney ? "btn-quill" : "btn-wax"} onClick={() => void playPage()}>
                       <PlayIcon size={16} /> {t("journey.readPage")}

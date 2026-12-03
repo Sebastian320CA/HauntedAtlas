@@ -15,10 +15,12 @@ interface Props {
   onWholeBook: (book: Book) => void;
   /** Books already read, shown above the ways to start (the library shelf). */
   shelf?: ReactNode;
+  /** Set when this book was opened before: the book card then continues where the reader left off. */
+  resume?: { page: number; total: number; pct: number; onResume: () => void };
 }
 
 /** First screen of the page panel: what this is, and the ways to give it a page or a book. */
-export default function StartPanel({ book, placeCount, onOpenCamera, onUpload, onSample, onWholeBook, shelf }: Props) {
+export default function StartPanel({ book, placeCount, onOpenCamera, onUpload, onSample, onWholeBook, shelf, resume }: Props) {
   const fileInput = useRef<HTMLInputElement>(null);
   const { t, lang } = useI18n();
   const samples = book ? samplesFor(book.id) : [];
@@ -62,17 +64,32 @@ export default function StartPanel({ book, placeCount, onOpenCamera, onUpload, o
       {book && (
         <button
           type="button"
-          onClick={() => onWholeBook(book)}
+          onClick={() => (resume ? resume.onResume() : onWholeBook(book))}
           className="group flex items-center gap-4 rounded-xl border border-blood/30 bg-gradient-to-br from-parchment-2/90 to-parchment-3/60 p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-blood/70 hover:shadow-lg"
         >
           <span className="grid h-14 w-11 shrink-0 place-items-center rounded-sm bg-gradient-to-b from-blood to-[#4e0c0c] text-parchment shadow-md ring-1 ring-gold/60">
             <BookIcon size={22} />
           </span>
           <span>
-            <span className="block font-display text-[1.25rem] leading-tight text-sepia">{t("start.wholeTitle")}</span>
-            <span className="block text-[0.98rem] text-sepia-2">
-              {t("start.wholeText", { title: book.title, n: book.places.length })}
+            <span className="block font-display text-[1.25rem] leading-tight text-sepia">
+              {resume ? t("start.continueTitle") : t("start.wholeTitle")}
             </span>
+            <span className="block text-[0.98rem] text-sepia-2">
+              {resume
+                ? t("start.continueText", { title: book.title, n: resume.page, total: resume.total, pct: resume.pct })
+                : t("start.wholeText", { title: book.title, n: book.places.length })}
+            </span>
+            {resume && (
+              <span
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={resume.pct}
+                className="mt-2 block h-1.5 overflow-hidden rounded-full bg-sepia/15"
+              >
+                <span className="block h-full rounded-full bg-thread" style={{ width: `${resume.pct}%` }} />
+              </span>
+            )}
           </span>
         </button>
       )}

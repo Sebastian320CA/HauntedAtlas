@@ -41,6 +41,20 @@ export const StopIcon = (p: IconProps) => (
     <rect x="6.5" y="6.5" width="11" height="11" rx="1.5" fill="currentColor" stroke="none" />
   </Svg>
 );
+export const PauseIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="6.5" y="5.5" width="4" height="13" rx="1" fill="currentColor" stroke="none" />
+    <rect x="13.5" y="5.5" width="4" height="13" rx="1" fill="currentColor" stroke="none" />
+  </Svg>
+);
+export const SkipIcon = ({ dir = "next", ...p }: IconProps & { dir?: "next" | "previous" }) => (
+  <Svg {...p}>
+    <g transform={dir === "previous" ? "matrix(-1 0 0 1 24 0)" : undefined}>
+      <path d="M6 5.5v13l9-6.5z" fill="currentColor" stroke="none" />
+      <rect x="16" y="5.5" width="2.6" height="13" rx="0.8" fill="currentColor" stroke="none" />
+    </g>
+  </Svg>
+);
 export const VoiceIcon = (p: IconProps) => (
   <Svg {...p}>
     <path d="M5 10v4h3.5L13 18V6L8.5 10z" />
