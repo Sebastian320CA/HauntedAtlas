@@ -47,6 +47,26 @@ export const STRINGS = {
   "start.camera": { en: "Open the camera", es: "Abrir la cámara" },
   "start.upload": { en: "Photo or PDF", es: "Foto o PDF" },
   "start.uploadLabel": { en: "Upload a photo of a page, or a PDF of a book", es: "Sube una foto de una página o el PDF de un libro" },
+  "library.title": { en: "Continue reading", es: "Continúa leyendo" },
+  "library.page": { en: "Page {n} of {total}", es: "Página {n} de {total}" },
+  "library.done": { en: "Finished", es: "Terminado" },
+  "library.percent": { en: "{pct}% read", es: "{pct}% leído" },
+  "library.open": { en: "Continue {title}", es: "Continuar {title}" },
+  "library.remove": { en: "Remove {title} from the library", es: "Quitar {title} de la biblioteca" },
+  "library.confirmRemove": {
+    en: "Remove “{title}” and your place in it? The book itself is not deleted.",
+    es: "¿Quitar «{title}» y tu avance? El libro en sí no se borra.",
+  },
+  "library.saved": { en: "Saved only in this browser, on this device.", es: "Guardado solo en este navegador, en este dispositivo." },
+  "library.memoryOnly": {
+    en: "This browser does not allow saving, so your library lasts only until you close the tab.",
+    es: "Este navegador no permite guardar, así que tu biblioteca dura solo hasta cerrar la pestaña.",
+  },
+  "problem.libraryTitle": { en: "Could not open the saved book", es: "No se pudo abrir el libro guardado" },
+  "problem.libraryDetail": {
+    en: "It may have been removed from this browser. Open the PDF again.",
+    es: "Puede que se haya borrado de este navegador. Abre el PDF otra vez.",
+  },
   "start.wholeTitle": { en: "Read the whole novel", es: "Leer la novela completa" },
   "start.wholeText": {
     en: "Open the complete {title} as a PDF and watch all {n} places light up, page by page.",

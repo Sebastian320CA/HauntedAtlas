@@ -175,3 +175,44 @@ export interface NarratorVoice {
   /** BCP 47 tag, e.g. "es-CO". */
   lang: string;
 }
+
+/** A book the reader has opened, kept in the library on this device. */
+export interface LibraryEntry {
+  /** Stable id: file name and size, so opening the same file again finds the same entry. */
+  id: string;
+  title: string;
+  /** Prepared book id, or "any". */
+  bookId: string;
+  totalPages: number;
+  /** Pages whose text was read and saved (less than totalPages when the reading was stopped). */
+  pagesRead: number;
+  partial: boolean;
+  /** Where the reader was last, as an index into the saved pages (0-based). */
+  lastPageIndex: number;
+  /** The furthest page the reader reached (0-based). The reading bar shows this. */
+  furthestPageIndex: number;
+  /** Milliseconds since 1970. The shelf shows the most recent first. */
+  updatedAt: number;
+}
+
+/** The text of one page, as read from the PDF (the matches are found again when it is opened). */
+export interface StoredPage {
+  number: number;
+  text: string;
+  confidence: number;
+  method: "text" | "ocr";
+}
+
+/** Owner: library module. Remembers books and where the reader stopped, on this device only. */
+export interface LibraryStore {
+  /** False when the browser would not let the library be saved, so it lasts only for this visit. */
+  readonly persistent: boolean;
+  /** Most recently read first. */
+  list(): Promise<LibraryEntry[]>;
+  /** Adds a book, or replaces its text but keeps the reader's place if it is already there. */
+  save(entry: Omit<LibraryEntry, "lastPageIndex" | "furthestPageIndex" | "updatedAt">, pages: StoredPage[]): Promise<void>;
+  load(id: string): Promise<{ entry: LibraryEntry; pages: StoredPage[] } | null>;
+  /** Records that the reader is on this page (0-based). Unknown ids are ignored. */
+  touch(id: string, pageIndex: number): Promise<void>;
+  remove(id: string): Promise<void>;
+}

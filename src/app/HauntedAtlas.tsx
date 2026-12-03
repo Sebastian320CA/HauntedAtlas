@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from "react";
-import type { CaptureService, MapController, MapMarker, Narrator, OcrLanguage, OcrProgress, OcrResult, Place } from "@/contracts";
+import type { CaptureService, LibraryEntry, LibraryStore, MapController, MapMarker, Narrator, OcrLanguage, OcrProgress, OcrResult, Place } from "@/contracts";
 import { createTesseractCaptureService, isPdf, openPdf, type CameraProblem } from "@/capture";
 import {
   buildBookTour,
@@ -17,12 +17,14 @@ import {
   type TourStep,
 } from "@/journey";
 import { translate, useI18n, type Lang, type StringKey } from "@/i18n";
+import { bookTitle, createLibrary } from "@/library";
 import { createSpeechNarrator } from "@/narration";
 import { illustrationUrl, isIllustratable, loadManifest, pageSentences, pickIllustration, type IllustrationManifest } from "@/scenes";
 import { ANY_BOOK, BOOKS, createPlaceFinder, detectBook, GAZETTEER, getBook, localizePlace, type Book } from "@/places";
 import AboutDialog from "@/ui/AboutDialog";
 import BookNavigator, { nextPageWithPlaces } from "@/ui/BookNavigator";
 import CameraView from "@/ui/CameraView";
+import LibraryShelf from "@/ui/LibraryShelf";
 import NativeCameraInput from "@/ui/NativeCameraInput";
 import { BookIcon, CameraIcon, EyeIcon, InfoIcon, MuteIcon, PlayIcon, ResetIcon, Sigil, StopIcon, UploadIcon, VoiceIcon } from "@/ui/icons";
 import PlaceCard from "@/ui/PlaceCard";
@@ -61,6 +63,8 @@ interface Reading {
   partial: boolean;
   totalPages: number;
   ms: number;
+  /** Id in the library, for books (PDFs). Their page is saved as the reader turns pages. */
+  libraryId?: string;
 }
 
 interface State {
@@ -214,6 +218,7 @@ const useVoiceSupported = () =>
 const READ_FAILED: Problem = { title: "problem.readTitle", detail: "problem.readDetail" };
 const PDF_FAILED: Problem = { title: "problem.pdfTitle", detail: "problem.pdfDetail" };
 const SAMPLE_FAILED: Problem = { title: "problem.sampleTitle", detail: "problem.connection" };
+const LIBRARY_FAILED: Problem = { title: "problem.libraryTitle", detail: "problem.libraryDetail" };
 const BOOK_FAILED: Problem = { title: "problem.bookTitle", detail: "problem.connection" };
 
 /** The notice shown when a prepared book is recognized: the book's title. */
@@ -249,6 +254,8 @@ export default function HauntedAtlas() {
   const finder = useMemo(() => createPlaceFinder(), []);
   const capture = useRef<CaptureService | null>(null);
   const narrator = useRef<Narrator | null>(null);
+  const library = useRef<LibraryStore | null>(null);
+  const [shelf, setShelf] = useState<{ entries: LibraryEntry[]; persistent: boolean }>({ entries: [], persistent: true });
   const run = useRef(0);
   const readingAbort = useRef<AbortController | null>(null);
   const latest = useRef(state);
@@ -270,6 +277,7 @@ export default function HauntedAtlas() {
   useEffect(() => {
     capture.current = createTesseractCaptureService();
     narrator.current = createSpeechNarrator();
+    library.current = createLibrary();
     const journeys = run; // a counter, not a DOM node: bumping it cancels the running journey
     const reading = readingAbort;
     return () => {
@@ -279,6 +287,29 @@ export default function HauntedAtlas() {
       void capture.current?.dispose();
     };
   }, []);
+
+  const refreshShelf = useCallback(async () => {
+    const store = library.current;
+    if (!store) return;
+    try {
+      const entries = await store.list();
+      setShelf({ entries, persistent: store.persistent });
+    } catch {
+      /* the shelf just stays as it was */
+    }
+  }, []);
+
+  // The shelf is fresh every time the reader comes back to the start screen.
+  useEffect(() => {
+    if (state.phase === "idle") void refreshShelf();
+  }, [state.phase, refreshShelf]);
+
+  // Remember the page the reader is on, so the book opens there next time.
+  const libraryId = state.reading?.libraryId;
+  useEffect(() => {
+    if (state.phase !== "result" || !libraryId) return;
+    void library.current?.touch(libraryId, state.pageIndex).catch(() => {});
+  }, [state.phase, libraryId, state.pageIndex]);
 
   const book = getBook(state.bookId);
   const prepared = !!book;
@@ -596,9 +627,19 @@ export default function HauntedAtlas() {
         if (!decided) pages.forEach(addMatches);
         push(true);
         const partial = pages.length < pdf.pages;
-        const readingResult: Reading = { name, kind: "book", pages, partial, totalPages: pdf.pages, ms: performance.now() - t0 };
+        const libraryId = `${name}|${file.size}`;
+        const readingResult: Reading = { name, kind: "book", pages, partial, totalPages: pdf.pages, ms: performance.now() - t0, libraryId };
         if (pages.length === 0) throw new Error("No pages read");
         dispatch({ type: "read", reading: readingResult, bookId, notice });
+        // Keep the text (not the PDF) in this browser, so the book can be reopened where the reader left it.
+        void library.current
+          ?.save(
+            // The title of the file the reader opened, not the prepared book it was recognized as.
+            { id: libraryId, title: bookTitle(pdf.title, name), bookId, totalPages: pdf.pages, pagesRead: pages.length, partial },
+            pages.map((p) => ({ number: p.number, text: p.text, confidence: p.confidence, method: p.method })),
+          )
+          .then(() => navigator.storage?.persist?.())
+          .catch(() => {});
         panel.current?.scrollTo({ top: 0 });
         setAnnounce(tr("say.readBook", { pages: pages.length, n: found.size }));
         const b = getBook(bookId);
@@ -640,6 +681,58 @@ export default function HauntedAtlas() {
       }
     },
     [readPdf],
+  );
+
+  /** Opens a book from the library, on the page where the reader left it. No PDF and no OCR needed. */
+  const openSaved = useCallback(
+    async (id: string) => {
+      stop();
+      readingAbort.current?.abort();
+      const t0 = performance.now();
+      try {
+        const stored = await library.current?.load(id);
+        if (!stored || stored.pages.length === 0) throw new Error("Saved book not found");
+        const { entry } = stored;
+        const pages: PageRead[] = stored.pages.map((p) => ({
+          number: p.number,
+          text: p.text,
+          confidence: p.confidence,
+          method: p.method,
+          matches: finder.findPlaces(p.text, entry.bookId),
+        }));
+        const resumed: Reading = {
+          name: entry.title,
+          kind: "book",
+          pages,
+          partial: entry.partial,
+          totalPages: entry.totalPages,
+          ms: performance.now() - t0,
+          libraryId: id,
+        };
+        dispatch({ type: "read", reading: resumed, bookId: entry.bookId, notice: null });
+        dispatch({ type: "page", index: entry.lastPageIndex });
+        panel.current?.scrollTo({ top: 0 });
+        const placeCount = new Set(pages.flatMap((p) => p.matches.map((m) => m.place.id))).size;
+        setAnnounce(tr("say.readBook", { pages: pages.length, n: placeCount }));
+        if (placeCount) mapRef.current?.showView(getBook(entry.bookId)?.view ?? WORLD_VIEW);
+      } catch (error) {
+        console.error(error);
+        dispatch({ type: "problem", problem: LIBRARY_FAILED });
+      }
+    },
+    [finder, stop, tr],
+  );
+
+  const removeSaved = useCallback(
+    async (id: string) => {
+      try {
+        await library.current?.remove(id);
+      } catch {
+        /* nothing to remove */
+      }
+      void refreshShelf();
+    },
+    [refreshShelf],
   );
 
   const stopReading = () => readingAbort.current?.abort();
@@ -883,6 +976,9 @@ export default function HauntedAtlas() {
               onUpload={(f) => void readFile(f)}
               onSample={(s) => void readSample(s)}
               onWholeBook={(b) => void readWholeBook(b)}
+              shelf={
+                <LibraryShelf entries={shelf.entries} persistent={shelf.persistent} onOpen={(id) => void openSaved(id)} onRemove={(id) => void removeSaved(id)} />
+              }
             />
           )}
 
