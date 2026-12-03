@@ -47,3 +47,29 @@ describe("narrators", () => {
     expect(n.spoken).toEqual([]);
   });
 });
+
+describe("splitByLanguage", () => {
+  it("changes language sentence by sentence", async () => {
+    const { splitByLanguage } = await import("./lang");
+    const segs = splitByLanguage("The count smiled and said nothing at all. Era yo niño aún cuando me alejaron de la casa paterna. Then he left the room.", "en");
+    expect(segs.map((s) => s.lang)).toEqual(["en", "es", "en"]);
+  });
+
+  it("keeps the hint when there is no evidence, and never throws", async () => {
+    const { splitByLanguage } = await import("./lang");
+    expect(splitByLanguage("Efraín.", "es")).toEqual([{ text: "Efraín.", lang: "es" }]);
+    expect(splitByLanguage("", "en")).toEqual([]);
+  });
+});
+
+describe("pickVoice prefers a Latin American voice over a US one", () => {
+  it("ranks es-CO, then es-419, then es-US, then Spain", () => {
+    const voices = [
+      { lang: "es-ES", name: "Mónica" },
+      { lang: "es-US", name: "Google español de Estados Unidos" },
+      { lang: "es-419", name: "Voz latina" },
+    ];
+    expect(pickVoice(voices, "es")?.name).toBe("Voz latina");
+    expect(pickVoice(voices.slice(0, 2), "es")?.lang).toBe("es-US");
+  });
+});
