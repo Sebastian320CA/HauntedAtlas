@@ -58,6 +58,26 @@ const writeSaved = (lang: string, id: string | null) => {
   }
 };
 
+/**
+ * Splits text into pieces of at most `max` characters, at the last comma, semicolon or colon
+ * that fits, or else at a space. Chrome stops speaking an utterance after about 15 seconds,
+ * which is about 200 characters. Pure; joining the pieces with spaces gives back the text.
+ */
+export function chunkForSpeech(text: string, max = 180): string[] {
+  const out: string[] = [];
+  let rest = text.replace(/\s+/g, " ").trim();
+  while (rest.length > max) {
+    const window = rest.slice(0, max + 1);
+    let cut = Math.max(window.lastIndexOf(", "), window.lastIndexOf("; "), window.lastIndexOf(": "));
+    cut = cut > max * 0.4 ? cut + 1 : window.lastIndexOf(" ");
+    if (cut <= 0) cut = max;
+    out.push(rest.slice(0, cut).trim());
+    rest = rest.slice(cut).trim();
+  }
+  if (rest) out.push(rest);
+  return out;
+}
+
 /** Narrator over the Web Speech API. Every promise resolves; none rejects or hangs. */
 export function createSpeechNarrator(): Narrator {
   const synth = typeof window !== "undefined" ? window.speechSynthesis : undefined;
@@ -82,7 +102,14 @@ export function createSpeechNarrator(): Narrator {
     return own ?? pickVoice(voices, lang);
   };
 
-  const speakOne = (text: string, lang: string) =>
+  /**
+   * Says one piece of text. Phone voices fail in quiet ways, so this never waits forever:
+   * - a voice that never starts (common on Android after a pause) is retried once, then skipped;
+   * - a voice that started but never reports its end is given up after an estimate of its length;
+   * - Chrome stops long utterances after about 15 s, so `speakChunks` keeps pieces short;
+   * - `speak()` throwing (some browsers, no voice installed) just resolves.
+   */
+  const speakOne = (text: string, lang: string, retry = true): Promise<void> =>
     new Promise<void>((resolve) => {
       finishCurrent?.();
       if (voices.length === 0) loadVoices();
@@ -94,20 +121,63 @@ export function createSpeechNarrator(): Narrator {
       utterance.rate = lang.startsWith("es") ? 0.95 : 0.92;
       utterance.pitch = lang.startsWith("es") ? 1 : 0.85;
       let settled = false;
-      const done = () => {
+      let started = false;
+      const mine = generation;
+      const finish = (again: boolean) => {
         if (settled) return;
         settled = true;
         clearTimeout(guard);
+        clearTimeout(startGuard);
+        clearInterval(keepAlive);
         if (finishCurrent === done) finishCurrent = null;
-        resolve();
+        if (again && mine === generation) {
+          try {
+            synth!.cancel();
+          } catch {
+            /* nothing to cancel */
+          }
+          void speakOne(text, lang, false).then(resolve);
+        } else resolve();
       };
+      const done = () => finish(false);
       // Some browsers never fire "end". Give up after a generous estimate.
       const guard = setTimeout(done, 4000 + text.length * 110);
+      // Some phones never start an utterance after the page was paused or hidden.
+      const startGuard = setTimeout(() => !started && finish(retry), 3500);
+      // Every half second: resume a paused queue (after the screen went off it does not play on
+      // its own), and notice an utterance that ended without saying so (its "end" event lost).
+      let silentTicks = 0;
+      const keepAlive = setInterval(() => {
+        try {
+          if (synth!.paused) synth!.resume();
+          if (started && !synth!.speaking && !synth!.pending) {
+            if (++silentTicks >= 2) done();
+          } else silentTicks = 0;
+        } catch {
+          /* not supported */
+        }
+      }, 500);
+      utterance.onstart = () => {
+        started = true;
+      };
       utterance.onend = done;
       utterance.onerror = done;
       finishCurrent = done;
-      synth!.speak(utterance);
+      try {
+        if (synth!.paused) synth!.resume();
+        synth!.speak(utterance);
+      } catch {
+        done();
+      }
     });
+
+  /** Long sentences are cut at commas or spaces into pieces Chrome reads to the end. */
+  const speakChunks = async (text: string, lang: string, mine: number) => {
+    for (const piece of chunkForSpeech(text)) {
+      if (mine !== generation) return;
+      await speakOne(piece, lang);
+    }
+  };
 
   return {
     supported,
@@ -119,7 +189,7 @@ export function createSpeechNarrator(): Narrator {
       // (or the other way round) does not get an accent from the wrong voice.
       for (const segment of splitByLanguage(text, hint)) {
         if (mine !== generation) return;
-        await speakOne(segment.text, segment.lang);
+        await speakChunks(segment.text, segment.lang, mine);
       }
     },
     stop() {
