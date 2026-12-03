@@ -8,6 +8,7 @@ import {
   createMockPlaceFinder,
   createPlaceFinder,
   detectBook,
+  detectWholeBook,
   DRACULA,
   EIGHTY_DAYS,
   editDistance,
@@ -252,6 +253,14 @@ describe("detectBook", () => {
     expect(
       detectBook("We left Munich, saw Vienna and Buda-Pesth, then reached Klausenburgh and Bistritz by night.")?.book.id,
     ).toBe(DRACULA.id);
+  });
+
+  it("whole books need the book's own names, not only shared places", () => {
+    const europe = "We left Munich, saw Vienna and Buda-Pesth, then reached Klausenburgh and Bistritz by night.";
+    expect(detectBook(europe)?.book.id).toBe(DRACULA.id);
+    expect(detectWholeBook(europe)).toBeUndefined();
+    expect(detectWholeBook(`${europe} Jonathan Harker wrote it all down.`)?.book.id).toBe(DRACULA.id);
+    expect(detectWholeBook("Efraín volvió a la casa y Braulio lo esperaba.")?.book.id).toBe(MARIA.id);
   });
 
   it("stays silent on ordinary text and never throws", () => {

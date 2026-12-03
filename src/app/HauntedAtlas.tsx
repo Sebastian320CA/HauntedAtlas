@@ -20,7 +20,7 @@ import { translate, useI18n, type Lang, type StringKey } from "@/i18n";
 import { bookTitle, createLibrary, progressPercent } from "@/library";
 import { createSpeechNarrator } from "@/narration";
 import { illustrationUrl, isIllustratable, loadManifest, pageSentences, pickIllustration, type IllustrationManifest } from "@/scenes";
-import { ANY_BOOK, BOOKS, createPlaceFinder, detectBook, GAZETTEER, getBook, localizePlace, type Book } from "@/places";
+import { ANY_BOOK, BOOKS, createPlaceFinder, detectBook, detectWholeBook, GAZETTEER, getBook, localizePlace, type Book } from "@/places";
 import AboutDialog from "@/ui/AboutDialog";
 import BookNavigator, { nextPageWithPlaces } from "@/ui/BookNavigator";
 import CameraView from "@/ui/CameraView";
@@ -45,6 +45,12 @@ const CITY_LIGHTS = GAZETTEER.filter((p) => p.kind === "city").map((p) => p.loca
 const WORLD_VIEW = { center: [15, 25] as [number, number], zoom: 1.7 };
 /** Pages read before deciding which prepared book a PDF is. */
 const DETECT_AFTER_PAGES = 8;
+
+/** Id of a prepared book's own full-novel file in the library ("<title>.pdf|<size>"). */
+const fullNovelOf = (libraryId: string) => BOOKS.find((b) => libraryId.startsWith(`${b.title}.pdf|`));
+
+/** Value of a saved book in the book selector. */
+const SAVED = "saved:";
 
 // ---------------------------------------------------------------- state
 
@@ -552,7 +558,8 @@ export default function HauntedAtlas() {
   // ------------------------------------------------ reading a PDF
 
   const readPdf = useCallback(
-    async (file: Blob, name: string) => {
+    /** `expected`: the prepared book this PDF is meant to be (its own full novel). Anything else starts as "any book". */
+    async (file: Blob, name: string, expected?: string) => {
       stop();
       readingAbort.current?.abort();
       const abort = new AbortController();
@@ -575,7 +582,13 @@ export default function HauntedAtlas() {
           if (url && !abort.signal.aborted) dispatch({ type: "preview", preview: url });
         });
 
-        let bookId = latest.current.bookId;
+        // A reader's own PDF is not the selected book just because that book is selected.
+        let bookId = expected ?? ANY_BOOK;
+        if (bookId !== latest.current.bookId) {
+          // Show this book's atlas (or the plain world) from the first page, not the one that was selected.
+          dispatch({ type: "book", bookId });
+          dispatch({ type: "reading", preview: null, bookProgress: { ...progress } });
+        }
         let notice: string | null = null;
         let decided = false;
         const pages: PageRead[] = [];
@@ -609,11 +622,13 @@ export default function HauntedAtlas() {
           if (!decided && (pages.length >= DETECT_AFTER_PAGES || pages.length === pdf.pages)) {
             // Decide which book this is from its first pages, then match them all.
             decided = true;
-            const guess = detectBook(pages.map((p) => p.text).join("\n"));
+            const guess = detectWholeBook(pages.map((p) => p.text).join("\n"));
             if (guess && guess.book.id !== bookId) {
               bookId = guess.book.id;
-              notice = recognizedNotice(guess.book);
-              if (bookId !== latest.current.bookId) dispatch({ type: "book", bookId });
+              if (!expected) notice = recognizedNotice(guess.book);
+            }
+            if (bookId !== latest.current.bookId) {
+              dispatch({ type: "book", bookId });
               dispatch({ type: "reading", preview: thumb, bookProgress: { ...progress, found: [] } });
             }
             pages.forEach(addMatches);
@@ -638,7 +653,10 @@ export default function HauntedAtlas() {
             { id: libraryId, title: bookTitle(pdf.title, name), bookId, totalPages: pdf.pages, pagesRead: pages.length, partial },
             pages.map((p) => ({ number: p.number, text: p.text, confidence: p.confidence, method: p.method })),
           )
-          .then(() => navigator.storage?.persist?.())
+          .then(() => {
+            void refreshShelf();
+            return navigator.storage?.persist?.();
+          })
           .catch(() => {});
         panel.current?.scrollTo({ top: 0 });
         setAnnounce(tr("say.readBook", { pages: pages.length, n: found.size }));
@@ -652,7 +670,7 @@ export default function HauntedAtlas() {
         void pdf?.close();
       }
     },
-    [finder, stop, tr],
+    [finder, stop, tr, refreshShelf],
   );
 
   const readFile = useCallback((file: File) => (isPdf(file) ? readPdf(file, file.name) : read(file, "upload")), [read, readPdf]);
@@ -675,7 +693,7 @@ export default function HauntedAtlas() {
       try {
         const res = await fetch(b.pdf);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        await readPdf(await res.blob(), `${b.title}.pdf`);
+        await readPdf(await res.blob(), `${b.title}.pdf`, b.id);
       } catch {
         dispatch({ type: "problem", problem: BOOK_FAILED });
       }
@@ -693,12 +711,17 @@ export default function HauntedAtlas() {
         const stored = await library.current?.load(id);
         if (!stored || stored.pages.length === 0) throw new Error("Saved book not found");
         const { entry } = stored;
+        // Older saves could carry the book that happened to be selected; decide again from the text.
+        const own = fullNovelOf(id)?.id;
+        const guess = own ? undefined : detectWholeBook(stored.pages.slice(0, DETECT_AFTER_PAGES).map((p) => p.text).join("\n"));
+        const bookId = own ?? guess?.book.id ?? ANY_BOOK;
+        if (bookId !== latest.current.bookId) dispatch({ type: "book", bookId });
         const pages: PageRead[] = stored.pages.map((p) => ({
           number: p.number,
           text: p.text,
           confidence: p.confidence,
           method: p.method,
-          matches: finder.findPlaces(p.text, entry.bookId),
+          matches: finder.findPlaces(p.text, bookId),
         }));
         const resumed: Reading = {
           name: entry.title,
@@ -709,12 +732,12 @@ export default function HauntedAtlas() {
           ms: performance.now() - t0,
           libraryId: id,
         };
-        dispatch({ type: "read", reading: resumed, bookId: entry.bookId, notice: null });
+        dispatch({ type: "read", reading: resumed, bookId, notice: null });
         dispatch({ type: "page", index: entry.lastPageIndex });
         panel.current?.scrollTo({ top: 0 });
         const placeCount = new Set(pages.flatMap((p) => p.matches.map((m) => m.place.id))).size;
         setAnnounce(tr("say.readBook", { pages: pages.length, n: placeCount }));
-        if (placeCount) mapRef.current?.showView(getBook(entry.bookId)?.view ?? WORLD_VIEW);
+        if (placeCount) mapRef.current?.showView(getBook(bookId)?.view ?? WORLD_VIEW);
       } catch (error) {
         console.error(error);
         dispatch({ type: "problem", problem: LIBRARY_FAILED });
@@ -770,6 +793,10 @@ export default function HauntedAtlas() {
   );
 
   const changeBook = (bookId: string) => {
+    if (bookId.startsWith(SAVED)) {
+      void openSaved(bookId.slice(SAVED.length));
+      return;
+    }
     stop();
     readingAbort.current?.abort();
     map?.clear();
@@ -839,6 +866,10 @@ export default function HauntedAtlas() {
   const fullBookFile = book ? `${book.title}.pdf|` : null;
   const savedFullBook = fullBookFile ? shelf.entries.find((e) => e.bookId === book!.id && e.id.startsWith(fullBookFile)) : undefined;
   const otherShelf = savedFullBook ? shelf.entries.filter((e) => e.id !== savedFullBook.id) : shelf.entries;
+  // The reader's own books (not a prepared novel's own file) are added to the book selector.
+  const myBooks = shelf.entries.filter((e) => !fullNovelOf(e.id));
+  const openLibraryId = state.reading?.libraryId;
+  const selectedBook = openLibraryId && myBooks.some((e) => e.id === openLibraryId) ? SAVED + openLibraryId : state.bookId;
 
   const startJourney = (kind: "page" | "book") => {
     const tour = kind === "book" ? bookTour : pageSteps;
@@ -871,7 +902,7 @@ export default function HauntedAtlas() {
           </label>
           <select
             id="book"
-            value={state.bookId}
+            value={selectedBook}
             onChange={(e) => changeBook(e.target.value)}
             className="btn-night !min-h-10 max-w-[8.5rem] appearance-none !px-3 !text-base sm:max-w-none"
           >
@@ -881,6 +912,15 @@ export default function HauntedAtlas() {
               </option>
             ))}
             <option value={ANY_BOOK}>{t("header.anyBook")}</option>
+            {myBooks.length > 0 && (
+              <optgroup label={t("header.myBooks")}>
+                {myBooks.map((e) => (
+                  <option key={e.id} value={SAVED + e.id}>
+                    {e.title.length > 32 ? `${e.title.slice(0, 31)}…` : e.title}
+                  </option>
+                ))}
+              </optgroup>
+            )}
           </select>
           <div role="group" aria-label={t("header.language")} className="flex overflow-hidden rounded-[0.6rem] border border-gold/45 bg-ink-2/80">
             {(["en", "es"] as const).map((code) => (
