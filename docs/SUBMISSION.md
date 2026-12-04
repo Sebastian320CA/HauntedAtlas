@@ -11,7 +11,7 @@ social post on original thoughts, so write that one yourself.
   email, year and degree, school name), Blog post, Social Blitz.
 - **App URL:** https://haunted-atlas.vercel.app (no login needed)
 - **Repository:** https://github.com/Sebastian320CA/PATCHWORK
-- **Video:** _YouTube URL, public, under 3 minutes_
+- **Video:** https://youtu.be/Of9ylUm_1ho (public, under 3 minutes)
 
 ## Testing instructions for judges
 1. Open the app URL on a phone or a laptop. No account, no key.
